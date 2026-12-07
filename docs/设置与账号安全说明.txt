@@ -1,0 +1,71 @@
+【2026-11-03 农户身份安全验证补充】
+已认证农户在设置→个人资料点击放弃身份后，先确认影响，再通过当前密码和登录手机号验证码验证。
+复用 SecurityEditor.vue 和 /api/account/security/codes；新增 WITHDRAW_FARMER 用途，旧的修改手机、密码、邮箱和注销流程保持可用。
+当前仍为本地演示验证码，不发送短信。详细说明见《农户身份放弃安全验证说明.txt》。
+
+禾风集：设置与账号安全说明
+更新日期：2026年11月3日
+
+一、从哪里进入
+1. 商城主页右上角新增齿轮图标和“设置”。
+2. 普通用户头像下拉菜单、个人中心右上角也能进入。
+3. 设置页地址：#/settings；账号安全：#/settings?section=security。
+4. 游客点击后先打开商城登录弹窗，登录成功后回到设置页。
+5. 此设置页面服务于普通用户；管理员继续使用原管理后台。
+
+二、包含哪些功能
+个人资料：查看头像、昵称、签名、地区、性别、生日；点击“编辑个人资料”打开现有资料编辑弹窗。
+登录手机号：输入当前密码、新手机号、新手机号验证码。保存成功保留用户ID、资料和地址，撤销所有旧登录，使用新手机号登录。
+登录密码：输入当前密码、新密码、确认密码。新密码8至64位，UTF-8最多72字节，不能与旧密码相同。保存BCrypt摘要，撤销所有旧登录。
+邮箱绑定：输入当前密码、邮箱、邮箱验证码。验证后保存users.email，统一去掉两端空白并转为小写，邮箱不能重复绑定。更换邮箱采用相同流程。邮箱暂时不用于登录或找回密码。
+注销账号：输入当前密码、当前手机号验证码，勾选注销确认，再次弹框确认后提交。永久删除账号、个人资料、地址、登录凭证，事务提交后删除头像文件。测试不会注销现有真实账号。
+退出登录：确认后撤销当前浏览器凭证，回到商城。普通退出保留购物袋和收藏。
+
+三、验证码当前状态
+与项目现有登录注册一致，app.auth.development-codes=true时仅生成本地演示验证码，在弹窗中明确显示“未发送短信/邮件”。验证码不代表已经验证真实手机或邮箱所有权。
+关闭开发开关后，在未配置供应商时服务端返回“短信/邮件服务尚未配置”，不会伪装发送成功。
+验证码5分钟有效、成功使用一次即失效，输错5次后作废。发送间隔60秒，并有账号发送总量和密码复核频率限制。
+设置验证码绑定当前用户ID、操作用途、目标手机号或邮箱，不能用登录验证码执行注销，也不能用另一个用户的验证码绑定邮箱。
+正式发送需要后续在VerificationCodeService接入短信/邮件服务和共享验证码存储；目前没有SMTP密钥、没有新增邮件服务依赖。
+
+四、数据库升级（本机只需一次）
+新增users.email VARCHAR(254) NULL，以及唯一索引uk_users_email。
+未绑定时为NULL，因此旧用户数据保持原样。不会修改已有手机号、密码或地址。
+MySQL应用账号没有ALTER权限，需要在本机终端输入一次MySQL root密码：
+powershell -ExecutionPolicy Bypass -File .\scripts\Upgrade-AccountSecurityDatabase.ps1 -RestartBackend
+密码不回显，不写入项目，也不作为命令行参数传递。脚本先升级，再确认8080进程属于本项目，之后重启后端。
+仅检查状态：
+powershell -ExecutionPolicy Bypass -File .\scripts\Upgrade-AccountSecurityDatabase.ps1 -CheckOnly
+READY表示字段和索引齐全；NEEDS_UPGRADE表示尚未执行升级。
+Start-Backend.ps1已增加这一检查，缺少邮箱字段时会提示升级。
+原有MySQL后端升级前继续运行旧代码；新增安全接口需要完成升级和重启才启用。个人资料编辑与退出登录沿用原有接口。
+
+五、主要文件用途
+frontend/src/views/Settings.vue：独立设置页、资料摘要、账号安全入口和退出登录。
+frontend/src/components/SecurityEditor.vue：手机号、密码、邮箱、注销四类表单；前端校验、倒计时、演示验证码提示、错误草稿保留和二次确认。
+frontend/src/components/ProfileEditor.vue：复用的原个人资料编辑组件。
+frontend/src/api/account-security.js：axios接口出口，复用Cookie和CSRF。
+frontend/src/router/index.js：设置路由和登录访问检查。
+frontend/src/views/Mall.vue、components/AccountMenu.vue、views/UserCenter.vue：三个设置入口。
+backend/src/main/java/com/hefengji/auth/AccountSecurityDtos.java：请求参数校验，只接收操作所需字段。
+AccountSecurityController.java：HTTP路由和操作完成后的Cookie清理。
+AccountSecurityService.java：当前用户校验、密码复核、验证码绑定、数据库事务、唯一性检查和注销清理。
+Account.java、AccountRepository.java、AuthDtos.java：邮箱实体字段、邮箱查重、返回当前用户的邮箱；不返回密码摘要。
+VerificationCodeService.java：演示验证码签发和校验；邮箱提示与短信提示分别处理。
+SecurityConfig.java：安全接口仅允许USER角色，所有写操作要求CSRF。
+backend/database/account-security-upgrade.sql：可重复执行的邮箱增量升级SQL。
+scripts/Upgrade-AccountSecurityDatabase.ps1：数据库检查、在本机输入root密码、可选后端重启。
+backend/src/test/java/com/hefengji/auth/AccountSecurityIntegrationTest.java：使用H2隔离数据库的账号安全集成测试。
+
+六、数据保护及现有边界
+接口根据已验证Cookie中的用户ID定位账号，客户端expectedUserId只用来检测操作期间切换了账号，不能指定修改其他人的数据。
+数据库事务与用户行锁防止资料、地址和安全设置互相覆盖；唯一索引防止并发绑定重复邮箱。
+密码只在弹窗草稿、HTTPS/本机HTTP请求和后端校验过程中短暂使用，不写入localStorage，也不明文存数据库。
+修改密码、手机号后撤销全部普通用户登录，当前页面通知其他标签页重新读取身份。
+收藏与购物袋已接入 MySQL，分别保存到 `user_favorites` 和 `user_cart_items`，按 `user_id` 隔离。注销成功后后端事务会删除该账号的收藏和购物袋；普通退出只清空当前页面内存，服务器数据保留，重新登录后恢复。
+注销是不可恢复操作，不会在开发验证中对现有MySQL账号执行。
+
+七、验证记录
+后端51项集成测试全部通过（包含新增账号安全12项），使用独立H2数据库。前端生产构建通过。浏览器已验证资料入口、密码确认校验、修改手机号和密码后重新登录、邮箱验证码及保存、失败保留草稿、390/320宽度布局、注销确认取消/提交及退出登录。
+本机MySQL邮箱字段检查仍为NEEDS_UPGRADE，未冒用root权限，真实数据库的邮箱保存需先执行第四节命令。
+浏览器最终检查已全部通过；应用运行时错误为0，独立测试后端和测试浏览器已关闭。原MySQL、8080后端和5173前端服务继续运行。

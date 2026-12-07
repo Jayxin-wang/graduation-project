@@ -1,0 +1,96 @@
+禾风集 · 收货评价、半星评分与返图功能说明
+更新日期：2026-11-07
+
+一、这次实现了什么
+1. 买家确认收货后，可在“个人中心 → 我的订单 / 待评价”评价订单中的具体商品。
+2. 商品品质、物流体验、商家服务均使用五星制，支持0.5星步长。直接点击放大的星星即可评分：星星左半部分为半星，右半部分为整星。
+3. 综合评分 =（商品评分 + 物流评分 + 商家服务评分）÷ 3，由服务器计算，四舍五入保留两位小数。例如4.5、4、5得到4.50分；0.5、4、5得到3.17分。星星图形按最近的半星展示，旁边数字保留准确的两位小数。
+4. 评价文字必填，最多500字；返图可选，每件商品最多6张，每张不超过5MB，支持JPG、PNG。
+5. 商品详情页新增“商品评价”选项卡，公开展示真实已购评价、综合及分项均分、返图、商家回复，支持有图筛选、分页和点击图片放大。
+6. 用户昵称对公开访客脱敏显示，不公开买家编号、订单编号、电话、地址。
+7. 一笔订单中有多件商品或多个农户时，各订单明细分别评价，可以评价下一件，不会用某个商家的服务分覆盖其他商品。
+8. 同一订单商品只能评价一次。后台以已保存的评价判断是否待评价，不把订单状态改成另一个虚构的“已评价”履约状态。部分收货时，已经收到的明细可以先评价。
+9. 旧的农户评论管理继续使用原product_comments表。买家新评价会进入该农户的评论列表，农户回复后会显示在商品详情页。
+
+二、当前数据库需要执行一次增量升级
+现有应用数据库账号只有查询和业务数据写入权限，没有改表权限。代码与脚本已准备好，但需要在本机输入MySQL root密码完成一次结构升级。
+
+在项目根目录（D:/Develop/temp/毕业设计）打开PowerShell，执行：
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/Enable-Reviews.ps1
+
+脚本会在本机以隐藏输入方式询问MySQL root密码。这不是商城管理员的登录密码，不要把数据库密码发送到聊天中。密码不会写入项目文件。
+脚本只扩展product_comments字段和索引，不删除用户、商品、购物袋或订单。脚本可以重复执行，已完成的步骤会跳过。
+升级完成后刷新订单及商品详情页即可，新后端会动态识别结构，无需重新初始化数据库。
+只检查、不升级、不输入root密码：
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/Enable-Reviews.ps1 -CheckOnly
+READY表示已准备好，NEEDS_UPGRADE表示尚需升级。
+在升级之前，原商城、下单、收货仍可运行；评价区提示功能准备中，不会为了新功能使整个后端启动失败。
+
+三、新增和主要修改的文件
+frontend/src/api/reviews.js：统一访问评价查询、提交、上传和草稿图片移除接口，写入复用原有Cookie及CSRF防护。
+frontend/src/components/OrderReviewDialog.vue：评价弹窗，包含商品切换、三个半星评分、平均分预览、文字和图片本机预览、发布、查看已发布评价。
+frontend/src/components/ProductReviews.vue：商品详情中的公开评价汇总、列表、返图预览、筛选、分页、空状态和重试提示。
+frontend/src/components/AccountOrders.vue：为订单商品和订单底部接上评价入口，收货成功后可直接评价，发布后刷新待评价数量。
+frontend/src/views/ProductDetail.vue：添加商品评价选项卡和真实评价数量。
+frontend/src/styles/orders.css：订单商品评价入口的小范围样式。
+backend/src/main/java/com/hefengji/farmer/ReviewDtos.java：规定请求字段、参数校验和响应中允许公开的字段。
+backend/src/main/java/com/hefengji/farmer/ProductReviewController.java：定义评价HTTP接口。
+backend/src/main/java/com/hefengji/farmer/ProductReviewService.java：验证登录身份、订单归属、收货状态、评分步长和图片所有者，计算综合分，处理提交事务。
+backend/src/main/java/com/hefengji/farmer/ProductReviewRepository.java：用JDBC扩展读写原评论表，汇总平均分，检查升级是否完整。新字段不映射进旧JPA实体，保证升级之前也能启动。
+backend/src/main/java/com/hefengji/farmer/ReviewImageStorage.java：把买家返图存入独立目录，复用原商品图片的实际解码、压缩、随机文件名与路径检查。
+backend/src/main/java/com/hefengji/farmer/ShopOrderService.java：返回每件商品的reviewed / canReview信息。
+backend/src/main/java/com/hefengji/farmer/ShopOrderRepository.java：按已收货且尚未评价的明细查询待评价订单和数量。
+backend/src/main/java/com/hefengji/auth/SecurityConfig.java：允许未登录访客读取公开评价及已发布返图，评价写入仍须登录。
+backend/database/reviews-upgrade.sql：MySQL增量升级SQL。
+scripts/Enable-Reviews.ps1：安全提示密码并执行升级、检查结构的本机脚本。
+backend/src/test/java/com/hefengji/farmer/ProductReviewIntegrationTest.java：独立H2内存数据库集成测试，不操作开发MySQL中的真实数据。
+
+四、MySQL字段与图片存放位置
+继续使用product_comments表，保留原评论和回复，新增：
+order_item_id：关联shop_order_items.id，唯一索引防止同一订单商品重复评价；旧评论此列为NULL。
+product_rating：商品评分，DECIMAL(2,1)。
+logistics_rating：物流评分，DECIMAL(2,1)。
+service_rating：商家服务评分，DECIMAL(2,1)。
+overall_rating：综合评分，DECIMAL(3,2)，服务器计算，不能由前端指定。
+images：TEXT，存储服务器生成的图片相对URL，每行一张。
+farmer_id允许NULL，以支持没有农户编号的禾风集自营商品。原有外键和其他字段仍保留。
+公开商品均分取该商品已购评价的平均数，不混入没有订单关联的历史演示评论。公开综合分是各条评价综合分的平均值；最后统一保留两位小数。
+图片实际文件默认位于backend/data/review-images；数据库只保存地址，不存大段图片二进制。备份项目数据时，数据库和此目录都需要备份。
+可通过环境变量HFJ_REVIEW_IMAGE_DIRECTORY指定其他图片目录。
+
+五、主要接口（均以/api开头）
+GET /products/{productId}/reviews：公开读取商品评价；支持page、size、withImages。
+GET /orders/{orderId}/reviews：当前买家读取自己的订单评价。
+POST /orders/{orderId}/items/{itemId}/review：提交指定订单商品的评价。
+POST /orders/{orderId}/items/{itemId}/review-images：上传返图，multipart格式，带expectedUserId。
+DELETE /orders/{orderId}/items/{itemId}/review-images：移除未发布的上传草稿，带expectedUserId与url。
+GET /review-images/{filename}：公开读取已经绑定已发布评价的图片。仅上传但未发布的图片不能公开读取。
+
+六、数据与权限处理
+1. 后端重新验证订单归属，不信任浏览器传入的买家编号。expectedUserId只是用于防止切换账号后提交旧表单。
+2. 只有COMPLETED明细可以评价，未付款、未发货和待收货商品不能提前评价，农户不能评价自家商品。
+3. 提交和订单状态变更使用同一主订单行锁，数据库唯一索引再兜底，防止重复点击和并发请求产生重复记录。
+4. 返图会被真实解码并重新压缩，不直接信任文件扩展名。只允许读取服务端生成的图片文件名，不接受任意磁盘路径。
+5. 已发布图片不能当作草稿删除；发布请求超时后，会重新查询服务器，避免页面误认为没保存。
+6. 每件商品的评分、文字和选图草稿在本次弹窗内单独保留；关闭后不自动保存未发布草稿到数据库。已发布评价始终持久保存。
+7. 切换账号、商品或路由时，过期的异步响应不会覆盖当前账号页面。
+
+七、建议自行验收步骤
+1. 用普通买家选购不同农户或多件商品，模拟支付，由相应商家发货，再确认收货。
+2. 打开待评价订单，分别选择4.5、4、5星，检查综合分4.50，填写文字，选择图片并发布。
+3. 检查这件商品显示“查看评价”，另一件仍可评价；全部完成后待评价订单数量减少。
+4. 打开对应商品详情的商品评价选项卡，查看文字、评分、返图和有图筛选，点击照片放大。
+5. 用发布商品的农户登录评论管理进行回复，再到商品详情查看商家回复。
+6. 未登录时可以浏览评价，但不能提交；其他用户不能给自己的订单以外的商品提交评价。
+
+八、农户评论管理详情侧栏（2026-11-07）
+1. 商品名称左侧展示该商品封面；封面缺失时显示“禾”字占位。
+2. 列表新增综合星级和准确分数；老评论没有评分时显示“暂无评分”，不会补造评分。
+3. 点击商品封面、商品名或“回复 / 修改回复”，从右侧打开评价详情抽屉。
+4. 详情包含商品、买家昵称、评价时间、三项分数、综合分、完整评论及返图；点击返图可放大。
+5. 可直接在侧栏发布或修改回复，保存后同步更新列表和商品详情页；保存失败会保留本次回复内容以便重试。
+6. GET /api/farmer/comments 和 PUT /api/farmer/comments/{id}/reply 均返回封面、评分和返图；后端只允许农户读取和回复自己的商品评论。
+7. 本次不增加数据库字段，复用原收货评价数据；数据库尚未升级时仍兼容原有文字评论和回复。
+8. 前端新增 FarmerCommentDrawer.vue、styles/farmer-comments.css、utils/review-rating.js；列表入口位于 views/Farmer.vue。
+
+说明：支付和配送仍沿用项目既有的毕设模拟流程，本次实现的是收货评价的真实数据库持久化。

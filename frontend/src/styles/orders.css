@@ -1,0 +1,164 @@
+/* 结算窗口与个人中心订单共用品牌色；抽屉挂载到 body，所以样式不依赖页面父节点。 */
+.checkout-dialog, .account-orders, .order-detail-drawer, .order-address-dialog, .admin-platform-orders { --el-color-primary:#315e40; --el-color-primary-light-3:#6b8d72; --el-color-primary-light-5:#9fb5a0; --el-color-primary-light-7:#d2dfce; --el-color-primary-light-8:#e2ebdd; --el-color-primary-light-9:#f0f5ed; --el-color-primary-dark-2:#244833; color:#293c2d; }
+.checkout-dialog.el-dialog { max-width:calc(100vw - 24px); border-radius:12px; padding:26px; }
+.checkout-dialog .el-dialog__title, .order-address-dialog .el-dialog__title, .order-detail-drawer .el-drawer__title { color:#315e40; font-weight:600; }
+.checkout-dialog .el-dialog__body { max-height:calc(100dvh - 230px); overflow-y:auto; overscroll-behavior:contain; padding-right:4px; }
+.checkout-dialog .el-form-item__label { color:#63765b; }
+.order-demo-note { padding:10px 12px; background:#f2f6ee; color:#697e5e; border:1px solid #e2ebdc; border-radius:5px; font-size:12px; line-height:1.7; margin-bottom:20px; }
+.order-alert { margin-bottom:16px; }
+.checkout-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.checkout-lines { border-top:1px solid #e7ecdf; padding-top:10px; }
+.checkout-lines>div { display:flex; justify-content:space-between; gap:16px; padding:9px 0; color:#344f36; font-size:13px; }
+.checkout-lines small { margin-left:12px; color:#8a9683; }
+.checkout-total { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 0; }
+.checkout-total span, .order-muted { font-size:12px; color:#88947e; line-height:1.8; }
+.checkout-total strong { color:#315e40; font-size:21px; }
+.checkout-actions { display:flex; justify-content:flex-end; gap:10px; }
+.checkout-actions .el-button+.el-button { margin-left:0; }
+.payment-amount { text-align:center; display:grid; gap:12px; padding:24px 0; }
+.payment-amount span,.payment-amount small { color:#89967e; font-size:12px; }
+.payment-amount strong { font-size:38px; font-weight:500; color:#315e40; }
+.payment-method { display:flex; gap:14px; align-items:center; background:#f7faf4; border:1px solid #b5c8ab; padding:18px; border-radius:7px; }
+.payment-method>span { color:#315e40; }.payment-method strong,.payment-method small { display:block; }.payment-method small { margin-top:5px; color:#88947e; font-size:11px; }.payment-method b { margin-left:auto; color:#93a486; font-size:11px; letter-spacing:1px; }
+.order-address-copy { font-size:13px; line-height:1.9; color:#596d50; padding:14px 0; overflow-wrap:anywhere; }
+.payment-success { text-align:center; padding:20px 0; }.payment-success-check { display:inline-grid; place-items:center; width:70px; height:70px; border-radius:50%; background:#e8f0e1; color:#315e40; font-size:36px; }.payment-success h3 { color:#315e40; font-weight:500; margin:20px 0 12px; }.payment-success p { font-size:14px; }.payment-success small { display:block; margin-top:12px; color:#87957c; line-height:1.8; }
+.order-list-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:10px 0 20px; }.order-list-toolbar p { color:#8c9882; font-size:11px; line-height:1.8; }.order-list-toolbar button { border:0; background:transparent; color:#55734b; font:inherit; font-size:12px; white-space:nowrap; cursor:pointer; }
+.order-card { border:1px solid #dfe6d7; border-radius:7px; overflow:hidden; margin-bottom:20px; background:#fff; }.order-card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; background:#f7f9f2; }.order-card-head strong { font-size:13px; color:#3f583b; }.order-card-head small { color:#8e9a84; font-size:11px; margin-left:18px; }.order-status { color:#55764a; font-size:12px; white-space:nowrap; }.order-status[data-status=UNPAID] { color:#b48142; }.order-status[data-status=CANCELLED] { color:#99a28f; }
+.order-product { display:flex; align-items:center; gap:16px; margin:0 18px; padding:18px 0; border-bottom:1px solid #eef1e8; }.order-product>.el-image { width:76px; height:76px; border-radius:4px; background:#f1f4ea; flex-shrink:0; }.order-product .el-image svg { width:24px; height:24px; margin:24px; color:#9bac8d; }.order-product-copy { flex:1; min-width:0; }.order-product-copy strong { display:block; font-size:14px; color:#3b5235; overflow-wrap:anywhere; }.order-product-copy small { display:block; margin-top:6px; font-size:11px; color:#909c85; overflow-wrap:anywhere; }.order-product-copy .order-item-status { color:#647e56; }.order-product-price { text-align:right; }.order-product-price strong { font-weight:500; color:#4d6845; font-size:14px; }.order-product-price small { display:block; color:#929e87; margin-top:8px; font-size:12px; }
+.order-card-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 18px; flex-wrap:wrap; }.order-card-foot small { color:#99a18f; font-size:11px; margin-right:12px; }.order-card-foot strong { font-size:19px; color:#315e40; font-weight:500; }.order-card-actions { display:flex; gap:8px; flex-wrap:wrap; }.order-card-actions .el-button+.el-button { margin-left:0; }.account-orders>.el-pagination { justify-content:center; margin-top:24px; }
+.order-detail-drawer { max-width:100vw; }.order-detail-drawer .el-drawer__body { overflow-y:auto; }.order-detail-heading { display:flex; justify-content:space-between; margin-bottom:20px; color:#315e40; }.order-detail-meta { display:grid; grid-template-columns:80px 1fr; gap:14px; font-size:13px; line-height:1.8; }.order-detail-meta dt { color:#92a087; }.order-detail-meta dd { margin:0; overflow-wrap:anywhere; }.order-detail-line { padding:16px 0; border-top:1px solid #e7eddf; }.order-detail-line strong { font-size:14px; color:#4b6741; }.order-detail-line p { font-size:12px; color:#85927b; line-height:1.9; overflow-wrap:anywhere; }
+@media(max-width:640px) { .checkout-dialog.el-dialog { padding:18px; margin-top:5vh; }.checkout-dialog .el-dialog__body { max-height:calc(90dvh - 150px); }.checkout-form-grid { grid-template-columns:1fr; gap:0; }.checkout-total { align-items:flex-start; }.order-card-head { padding:12px; }.order-card-head small { display:block; margin:5px 0 0; }.order-product { margin:0 12px; gap:10px; }.order-product>.el-image { width:58px; height:58px; }.order-product-copy strong { font-size:13px; }.order-product-price strong { font-size:12px; }.order-card-foot { padding:12px; }.order-card-actions { width:100%; justify-content:flex-end; }.order-product-copy small { font-size:10px; }.payment-method { padding:12px; gap:10px; }.payment-method b { display:none; } }
+
+/* 子组件空订单状态独立布局；显式限制 SVG 尺寸，所有分类共用同一套显示。 */
+.account-orders .order-empty-state { min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px; box-sizing:border-box; }
+.account-orders .order-empty-icon { width:88px; height:88px; flex:0 0 88px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#f3f6ee; color:#a4b596; }
+.account-orders .order-empty-icon svg { display:block; width:44px; height:44px; flex:0 0 44px; }
+.account-orders .order-empty-state h3 { margin:22px 0 10px; color:#53664a; font-size:17px; font-weight:500; }
+.account-orders .order-empty-state p { margin:0 0 24px; color:#97a08f; font-size:13px; line-height:1.8; }
+.account-orders .order-empty-link { display:inline-flex; align-items:center; justify-content:center; padding:11px 22px; border-radius:7px; background:#edf3e5; color:#476638; font-size:13px; text-decoration:none; }
+.account-orders .order-empty-link:hover { background:#e2ecd6; }
+.order-status[data-status="REFUNDED"] { color:#8b684b; background:#f6eee5; }
+.order-address-dialog.el-dialog { max-width:calc(100vw - 32px); border-radius:16px; }
+.order-address-dialog .el-form { margin-top:18px; }
+.admin-platform-orders .order-list-toolbar { flex-wrap:wrap; gap:14px; margin:0; padding:22px 24px; }
+.admin-platform-orders .order-list-toolbar h2 { margin:0 0 6px; font-size:16px; font-weight:600; color:#3c563d; }
+.admin-platform-orders .order-list-toolbar p { margin:0; color:#9aa48f; font-size:10px; line-height:1.6; }
+.admin-platform-orders .order-filter { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.admin-platform-orders .order-filter .el-select { width:130px; }
+.admin-platform-orders .order-recipient { margin:12px 18px; font-size:13px; color:#718064; line-height:1.9; overflow-wrap:anywhere; }
+.admin-orders-table .cell { line-height:1.55; }
+/* 管理员订单与农户端统一字号、行距和内边距；只覆盖平台订单表格。 */
+.admin-shell .admin-platform-orders .admin-orders-table { --el-table-header-bg-color:#fafbf6; --el-table-tr-bg-color:#fff; --el-table-row-hover-bg-color:#f7faf3; --el-table-text-color:#546752; --el-table-header-text-color:#9aa58f; }
+.admin-platform-orders .admin-orders-table th.el-table__cell,
+.admin-platform-orders .admin-orders-table td.el-table__cell { padding:12px 0; font-size:11px; }
+.admin-platform-orders .admin-orders-table th.el-table__cell { height:auto; font-weight:600; }
+.admin-platform-orders .admin-orders-table .el-table__cell .cell { padding-left:12px; padding-right:12px; line-height:1.6; overflow-wrap:anywhere; }
+.admin-shipment-input { min-width:0; }
+.admin-order-line { display:flex; align-items:center; gap:9px; min-height:48px; padding:5px 0; }
+.admin-order-line + .admin-order-line { margin-top:5px; padding-top:8px; border-top:1px solid #f0f2ec; }
+.admin-order-line > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.admin-order-line > div strong { color:#4d6249; font-size:12px; font-weight:500; overflow-wrap:anywhere; white-space:normal; }
+.admin-order-image { flex:0 0 44px; width:44px !important; height:44px !important; border-radius:4px; background:#edf2e7; color:#8aa077; }
+.admin-order-image svg { width:21px; height:21px; margin:11px; }
+.admin-table-sub { display:block; margin-top:3px; color:#a1ab97; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+.admin-shipment-line { display:flex; flex-direction:column; gap:3px; padding:3px 0; color:#315e40; font-size:11px; font-weight:500; overflow-wrap:anywhere; }
+.admin-shipment-line + .admin-shipment-line { margin-top:5px; padding-top:8px; border-top:1px solid #edf0e7; }
+.admin-shipment-actions { display:flex; align-items:center; justify-content:flex-start; gap:8px; min-width:0; }
+.admin-shipment-inputs { display:flex; flex:1 1 0; flex-direction:column; gap:7px; min-width:0; }
+.admin-shipment-input .el-input { width:100%; }
+.admin-shipment-input .el-input__wrapper { box-shadow:0 0 0 1px #dfe5d9 inset; }
+.admin-shipment-input .shipment-item-button { min-width:30px; margin-left:5px; padding:0 0 0 6px; border-left:1px solid #dfe5d9; border-radius:0; font-size:11px; }
+.admin-shipment-input .el-input__inner { min-width:0; font-size:11px; }
+.admin-shipment-actions > .el-button { flex:0 0 auto; margin-left:0; padding-left:0; padding-right:0; font-size:11px; white-space:nowrap; }
+@media(max-width:640px) {
+  .account-orders .order-empty-state { min-height:280px; padding:28px 12px; }
+  .order-card-actions { justify-content:flex-start; }
+  .order-detail-meta { grid-template-columns:72px minmax(0,1fr); }
+}
+
+/* 管理员订单来源筛选和商品图：与商城现有品牌色、卡片留白一致。 */
+.admin-order-source-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin:0; padding:0 24px 18px; border-bottom:1px solid #edf0e7; }
+.admin-order-source-tabs { display:inline-flex; gap:4px; padding:4px; border:1px solid #e0e7d8; border-radius:9px; background:#f6f8f1; }
+.admin-order-source-tabs button { border:0; background:transparent; color:#839077; padding:10px 24px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; transition:background .2s,color .2s; }
+.admin-order-source-tabs button.is-active { background:#315e40; color:#fff; box-shadow:0 2px 5px #315e4019; }
+.admin-order-source-tabs button:focus-visible { outline:2px solid #7d9e6b; outline-offset:2px; }
+.admin-order-source-count { font-size:12px; color:#8e9a83; }
+.admin-platform-orders .order-product .el-image { display:flex; align-items:center; justify-content:center; }
+.admin-platform-orders .order-product .el-image svg { margin:0; }
+.admin-platform-orders>.el-pagination { justify-content:center; margin-top:22px; }
+.order-intervention-tag { display:inline-flex; align-items:center; padding:5px 9px; background:#fff4e6; color:#9a713f; border-radius:5px; font-size:12px; }
+.order-intervention-order-id { color:#74846b; font-size:13px; margin:0 0 16px; }
+.order-intervention-records { margin:22px 0 8px; padding:18px; border:1px solid #e1e7d7; border-radius:8px; background:#f8faf4; }
+.order-intervention-records h3 { margin:0 0 16px; font-size:15px; font-weight:500; color:#42633c; }
+.intervention-record-head { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
+.intervention-record-head strong { font-size:13px; font-weight:500; color:#8b683e; }
+.intervention-record-head time,.intervention-record-admin,.intervention-record-note { color:#8a967e; font-size:12px; line-height:1.8; }
+.intervention-record-admin { margin:10px 0; }
+.intervention-record-reason { white-space:pre-wrap; overflow-wrap:anywhere; color:#53674a; font-size:13px; line-height:1.9; margin:10px 0; }
+.intervention-record-note { margin:14px 0 0; border-top:1px solid #e5eadc; padding-top:12px; }
+@media(max-width:640px) { .admin-order-source-tabs button { padding:10px 20px; } .admin-order-source-count { font-size:11px; } .order-intervention-records { padding:14px; } }
+
+/* Keep merchant shipments visually separate within the shared buyer order. */
+.order-merchant-group { padding: 0 18px; border-top: 1px solid #eef1e8; }
+.order-merchant-group:first-of-type { border-top: 0; }
+.order-merchant-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0 8px; }
+.order-merchant-head strong { color: #496243; font-size: 12px; font-weight: 600; }
+.order-merchant-head span { color: #7a9070; font-size: 11px; white-space: nowrap; }
+.order-shipment-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 5px 0 2px; padding: 9px 11px; border: 1px solid #dfe9d8; border-radius: 5px; background: #f7faf4; color: #6d7f65; font-size: 11px; }
+.order-shipment-summary strong { color: #315e40; font-weight: 600; letter-spacing: .2px; overflow-wrap: anywhere; }
+.order-shipment-summary small { color: #8b9984; white-space: nowrap; }
+.order-merchant-group .order-product { margin-left: 0; margin-right: 0; }
+.order-merchant-group .order-product:last-child { border-bottom: 0; }
+.order-detail-merchant { margin-top: 18px; padding: 15px; border: 1px solid #e3eadd; border-radius: 7px; background: #fbfcf8; }
+.order-detail-merchant:first-of-type { margin-top: 0; }
+.order-detail-merchant-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.order-detail-merchant-head strong { color: #476141; font-size: 13px; font-weight: 600; }
+.order-detail-merchant-head span { color: #708669; font-size: 11px; white-space: nowrap; }
+.order-detail-shipment { margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid #8baa7c; background: #f1f6ed; }
+.order-detail-shipment strong { display: block; color: #315e40; font-size: 12px; overflow-wrap: anywhere; }
+.order-detail-shipment p { margin: 5px 0 2px; color: #7c8c73; font-size: 11px; line-height: 1.7; }
+.order-detail-shipment small { display: block; color: #667a5e; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.order-detail-merchant .order-detail-line { padding: 9px 0; border-top: 1px solid #edf1e8; }
+.order-detail-merchant .order-detail-line strong { color: #53684c; font-size: 12px; font-weight: 500; }
+.order-detail-merchant .order-detail-line p { margin: 4px 0 0; color: #929e8a; font-size: 11px; }
+
+@media(max-width:640px) {
+  .order-merchant-group { padding: 0 12px; }
+  .order-merchant-head { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 13px; }
+  .order-shipment-summary { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .order-shipment-summary small { white-space: normal; }
+  .order-detail-merchant { padding: 12px; }
+  .order-detail-merchant-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
+
+.order-item-review-button{align-self:flex-start;border:0;padding:4px 0;background:transparent;color:#315e40;font-size:12px;cursor:pointer}.order-item-review-button:disabled{opacity:.5;cursor:wait}
+
+/* 买家订单逐件展示履约状态：颜色只辅助阅读，文字始终说明真实明细状态。 */
+.account-orders .order-item-fulfillment { display:flex; flex:0 1 230px; min-width:170px; flex-direction:column; align-items:center; justify-content:center; gap:9px; text-align:center; }
+.account-orders .order-product-price { flex:0 0 76px; }
+.order-item-status-tag { display:inline-flex; align-items:center; justify-content:center; gap:6px; max-width:100%; padding:5px 11px; border:1px solid transparent; border-radius:5px; background:#f1f3ee; color:#75816d; font-size:11px; font-weight:500; line-height:1.5; white-space:nowrap; }
+.order-item-status-tag::before { content:''; width:5px; height:5px; flex:0 0 5px; border-radius:50%; background:currentColor; opacity:.7; }
+.order-item-status-tag[data-status=UNPAID] { color:#a56432; background:#fff3e8; border-color:#f5e1ce; }
+.order-item-status-tag[data-status=PAID] { color:#926b27; background:#fcf6e8; border-color:#eee1be; }
+.order-item-status-tag[data-status=SHIPPED] { color:#3e759d; background:#eef6fd; border-color:#d4e6f3; }
+.order-item-status-tag[data-status=COMPLETED],
+.order-item-status-tag[data-status=UNREVIEWED],
+.order-item-status-tag[data-status=REVIEWED] { color:#3e7049; background:#edf5ea; border-color:#d6e6d0; }
+.order-item-status-tag[data-status=CANCELLED] { color:#7b8275; background:#f2f3ef; border-color:#e4e7df; }
+.order-item-status-tag[data-status=REFUNDED] { color:#a46b5c; background:#fbf1ed; border-color:#efdcd4; }
+.order-item-tracking { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; column-gap:6px; row-gap:3px; max-width:100%; margin:0; font-size:11px; line-height:1.6; color:#819075; }
+.order-item-tracking strong { min-width:0; font-size:11px; font-weight:500; color:#4c6745; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.order-item-tracking-placeholder { color:#8a9480; font-size:10px; line-height:1.6; }
+.order-detail-line-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.order-detail-line-head > strong { min-width:0; overflow-wrap:anywhere; }
+.order-detail-line-head .order-item-status-tag { flex-shrink:0; }
+.order-detail-line .order-item-tracking { justify-content:flex-start; margin-top:8px; }
+@media(max-width:760px) {
+  .account-orders .order-product { display:grid; grid-template-columns:58px minmax(0,1fr) auto; gap:10px; align-items:center; }
+  .account-orders .order-product > .el-image { grid-column:1; grid-row:1; width:58px; height:58px; }
+  .account-orders .order-product-copy { grid-column:2; grid-row:1; }
+  .account-orders .order-product-price { grid-column:3; grid-row:1; }
+  .account-orders .order-item-fulfillment { grid-column:2 / -1; grid-row:2; min-width:0; flex-direction:row; justify-content:flex-start; flex-wrap:wrap; column-gap:12px; row-gap:7px; text-align:left; align-items:center; }
+  .account-orders .order-item-tracking { justify-content:flex-start; }
+  .order-detail-line-head { align-items:flex-start; flex-wrap:wrap; gap:8px; }
+}

@@ -1,0 +1,137 @@
+禾风集收货地址系统说明
+更新时间：2026 年 11 月 2 日
+
+一、当前完成情况与启用方式
+
+前后端代码、数据库建表 SQL、升级脚本均已完成。
+前端构建通过，后端 39 项测试通过（含 10 项地址测试）。
+独立 H2 环境中的真实 Edge 浏览器已验证新增、编辑、删除、默认地址、失败草稿保留和手机布局。
+本机真实 MySQL 的 user_addresses 表已创建，新版地址服务已运行。
+省、市、区县已合并为一个“所在地区”选择框，并使用临时账号通过真实 MySQL 浏览器验证。
+临时账号、地址和关联会话已清理；原有用户及地址数量保持原样。
+
+本机已启用，刷新页面即可；以下命令供其他电脑上的旧数据库首次升级或今后检查重启使用。
+在 VS Code 终端执行（项目目录 D:\Develop\temp\毕业设计）：
+powershell -ExecutionPolicy Bypass -File .\scripts\Upgrade-AddressDatabase.ps1 -RestartBackend
+
+按提示输入安装 MySQL 时设置的 root 密码，输入时不显示字符。
+它不是商城管理员登录密码；不需要把密码发送到聊天中。
+脚本只创建缺少的地址表，不删除原用户、个人资料、商品或管理员。
+已存在地址表时跳过建表，不再要求 root 密码。
+脚本沿用修复后的 Java 参数文件识别，兼容双反斜杠和带空格的路径；只重启本项目的 8080 后端。
+看到“数据库升级及后端启动完成”后，回到商城按 Ctrl+F5，进入个人中心 → 收货地址。
+如需只检查：powershell -ExecutionPolicy Bypass -File .\scripts\Upgrade-AddressDatabase.ps1 -CheckOnly
+也可在 DBeaver 的 root 连接执行 backend/database/address-upgrade.sql，然后重启后端。
+
+二、页面使用方式
+
+1. 没有地址时显示“＋ 添加收货地址”，点击打开 Element Plus 表单弹窗。
+2. 填写收货人、手机号、省份、城市、区县和详细地址；地址标签选填。
+3. “所在地区”是一个三级联动入口：点击后按省份 → 城市 → 区县依次选择，完成后显示完整路径。
+   区县未收录时点“没有找到区县？手动填写”；旧版手写区县也会保留。关闭未完成的选择不会改掉原地址。
+   详细地址仍单独填写到街道、村组和门牌号。
+4. 保存成功后显示地址卡片；支持编辑、删除和设为默认。
+5. 第一条地址自动为默认地址。之后可把其他地址设为默认，同一用户同时最多一个默认地址。
+6. 默认地址不能直接取消勾选；要更换默认，请在另一条地址点击“设为默认”。
+7. 删除需要再次确认；删除默认地址后自动将最近修改的一条设为默认。
+8. 删除最后一条后恢复加号入口；每个账号最多保存 20 条地址。
+9. 取消弹窗不会修改正式数据。保存失败时保留草稿，修正或重试即可。
+10. 地址保存到账号数据库，刷新、重新登录或清空 localStorage 都不会删除已保存地址。
+11. 其他标签页收到变化通知会重新向服务器查询；切换账号清空旧地址和弹窗，旧请求不能覆盖新账号。
+
+收货地址管理已完成；订单创建、支付和发货尚未实现。
+本次只是准备好后续下单可使用的地址数据，不能将“默认地址”描述成已经接通真实支付或物流。
+个人资料中的 users.region 仍表示用户所在地区，不代表详细收货地址，也不会被地址编辑覆盖。
+
+三、数据表与字段
+
+表名：he_feng_ji.user_addresses
+users.id 与 user_addresses.user_id 是一对多关系。
+
+id BIGINT：单条地址编号，自增主键。
+user_id BIGINT：所属普通用户编号，外键指向 users.id。
+recipient VARCHAR(30)：收货人姓名，必填。
+phone VARCHAR(11)：收货手机号，必填 11 位数字，允许与登录手机号不同。
+province VARCHAR(40)：省、自治区或直辖市名称。
+city VARCHAR(40)：城市或同级地区名称。
+district VARCHAR(40)：区、县或对应地区名称。
+detail_address VARCHAR(160)：街道、乡镇、村组、楼栋及门牌号。
+label VARCHAR(10)：地址标签，可为空、家、公司、学校、其他。
+is_default BIT：是否为默认地址，1 为是，0 为否。
+created_at TIMESTAMP(6)：该地址创建时间。
+updated_at TIMESTAMP(6)：地址信息最后修改或设默认的时间。
+
+MySQL 建表脚本配置外键 ON DELETE CASCADE：将来删除用户时可自动删除对应地址。
+当前系统尚未提供用户注销入口，不需要手动删除真实用户进行测试。
+
+四、后端接口
+
+GET /api/addresses：查询当前登录用户的地址列表。
+POST /api/addresses：新增一条地址。
+PUT /api/addresses/{id}：编辑本人地址。
+PATCH /api/addresses/{id}/default：将本人地址设为默认。
+DELETE /api/addresses/{id}：删除本人地址。
+
+统一返回 { ownerId, addresses, limit }，列表默认地址在前，其余按更新时间和编号倒序。
+所有写请求先取 /api/auth/csrf，再携带 Cookie、X-XSRF-TOKEN 和 JSON。
+写请求中的 expectedUserId 只用于发现账号切换，不能指定服务器修改其他用户。
+DELETE 和 PATCH 也需要 { expectedUserId: 当前用户编号 }。
+管理员账号不属于普通用户，不能调用这些接口操作普通用户地址。
+
+五、数据流程与权限
+
+AccountAddresses.vue → api/addresses.js → axios + Cookie + CSRF
+→ AddressController → AddressService → AddressRepository → MySQL user_addresses
+
+后端从认证上下文取得用户编号，所有查询/编辑/删除条件都含真实 user_id。
+只知道地址 id 无法修改别人的地址：跨账号操作返回 404。
+所有修改先锁定 users 当前用户行，再查询与写入地址，事务内完成默认地址切换及数量检查。
+这样两个标签页同时操作不会产生两个默认地址或绕过 20 条数量限制。
+提交失败时整笔事务回滚；前端等到成功响应才更新卡片，不提示假成功。
+浏览器只保存一个随机“需要刷新”通知，不将地址、手机号或登录凭证写入 localStorage。
+
+六、文件说明
+
+frontend/src/views/UserCenter.vue：收货地址栏目入口，加载 AccountAddresses，替换原占位区。
+frontend/src/components/AccountAddresses.vue：空态、卡片、表单、校验、请求状态、标签页同步与手机样式。
+frontend/src/components/AddressRegionPicker.vue：省市区一体选择器、三级联动、旧地址保留和区县手填。
+frontend/src/api/addresses.js：地址接口封装，复用商城 axios 与 CSRF。
+frontend/src/data/china-regions.json：省市名称与额外地区选项。
+frontend/src/data/china-address-regions.json：区县选择辅助数据，来源和固定版本见 data/README.md。
+backend/src/main/java/com/hefengji/address/DeliveryAddress.java：地址表实体映射。
+backend/src/main/java/com/hefengji/address/AddressDtos.java：接口入参校验和安全返回字段。
+backend/src/main/java/com/hefengji/address/AddressRepository.java：按地址编号及真实用户编号查询。
+backend/src/main/java/com/hefengji/address/AddressService.java：事务、归属、数量限制、默认地址规则。
+backend/src/main/java/com/hefengji/address/AddressController.java：五个 HTTP 接口。
+backend/src/main/java/com/hefengji/auth/SecurityConfig.java：地址接口限定普通用户角色。
+backend/database/schema.sql：全新安装的七张业务表，包含 user_addresses。
+backend/database/address-upgrade.sql：已有数据库只新增地址表，可重复执行。
+scripts/Upgrade-AddressDatabase.ps1：建表授权、状态检查与可选安全重启。
+scripts/Start-Backend.ps1：日常启动时检查地址表，字段/表齐全则直接启动。
+backend/src/test/java/com/hefengji/address/AddressIntegrationTest.java：10 项地址集成测试。
+
+七、在 DBeaver 直观看到地址
+
+首次建表后，右键 he_feng_ji 的“表”节点 → 刷新，找到 user_addresses。
+网页新增或修改地址后，重新查询数据；不要只看 DBeaver 上次缓存的结果。
+下面的 SQL 可以同时看到所属用户与收货地址（数据是个人信息，请勿公开截图）：
+
+SELECT a.id, a.user_id, u.nickname, a.recipient, a.phone,
+       a.province, a.city, a.district, a.detail_address, a.label,
+       a.is_default, a.created_at, a.updated_at
+FROM he_feng_ji.user_addresses a
+JOIN he_feng_ji.users u ON u.id = a.user_id
+ORDER BY a.user_id, a.is_default DESC, a.updated_at DESC;
+
+八、验证记录
+
+npm run build：通过，只有原有构建包体积提示。
+Maven test：39 项通过，0 失败；其中地址 10 项、管理员 10 项、认证 10 项、个人资料 9 项。
+地址测试覆盖：空列表、入库及重新登录读取、默认选择和删除、默认保持、跨用户隔离、
+账号切换保护、认证/CSRF/角色限制、无效输入不入库、最多 20 条、并发默认地址切换。
+真实 Edge 浏览器（独立 H2）：空态加号、表单必填校验、保存失败保留草稿、新增/编辑/设默认、
+跨标签页同步、清空 localStorage 后读取、390px 手机布局、取消删除、默认地址自动补选和删空恢复入口。
+真实 MySQL：地址表已就绪；临时账号通过新增、编辑、删除、默认地址和标签页同步验证。
+合并地区选择器另外验证：只展示一个地区字段、三级选择后分别写入原有 province/city/district 列、
+未完成选择关闭后不改表单、保存失败保留草稿、旧手写区县回显并保存、未收录区县手动输入。
+390px 手机布局与原有地址操作均通过，测试数据已清理。本次修改无需新增数据库字段或重新升级。

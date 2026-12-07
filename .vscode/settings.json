@@ -1,0 +1,11 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "${env:APPDATA}\\npm;D:\\Develop\\node;${env:PATH}"
+  },
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/target": true,
+    ".backups": true
+  }
+}

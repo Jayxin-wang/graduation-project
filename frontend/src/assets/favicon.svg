@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <title>禾风集</title>
+  <!-- 沿用商城与个人中心页头的禾苗图形和绿色，米白底适配浏览器的深浅标签栏。 -->
+  <rect width="40" height="40" rx="9" fill="#f7f7f1" />
+  <path d="M20 34V15m0 8c-7 0-11-4-11-10 6 0 10 3 11 8m0-2c0-7 4-12 11-13 0 7-4 12-11 13Zm-7 15c1-5 4-8 7-10 3 2 6 5 7 10" stroke="#557b48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

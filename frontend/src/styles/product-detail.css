@@ -1,0 +1,225 @@
+/*
+ * 商品详情页独立样式，仅由 ProductDetail.vue 以 scoped 方式引用。
+ * 修改顺序：页头 → 图集 → 购买信息 → 详情选项卡 → 推荐商品 → 手机适配。
+ * 主题继续使用 mall.css 中的 --green、--paper 等变量，不改变原商城样式。
+ */
+.detail-page {
+  --el-color-primary: var(--green);
+  --el-color-primary-light-3: #6f8e72;
+  --el-color-primary-light-5: #9bb19c;
+  --el-color-primary-light-7: #c3d1c1;
+  --el-color-primary-light-8: #dce5d6;
+  --el-color-primary-light-9: #eff4e9;
+  --el-color-primary-dark-2: var(--green-dark);
+  min-height: 100vh;
+}
+.detail-page button, .detail-page a { touch-action: manipulation; }
+.detail-page button:focus-visible, .detail-page a:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.detail-header { grid-template-columns: 1fr auto 1fr; }
+.detail-header-caption { color: #8a927d; font-size: 12px; letter-spacing: 3px; }
+.detail-nav { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fffef9; }
+.detail-nav-inner { display: flex; align-items: center; gap: 38px; max-width: 1200px; min-height: 46px; margin: auto; padding: 0 24px; font-size: 12px; color: #777e70; }
+.detail-nav-inner a:hover { color: var(--green); }
+.detail-current { align-self: stretch; display: flex; align-items: center; border-bottom: 2px solid var(--green); color: var(--green); font-weight: 600; }
+.detail-back { margin-left: auto; }
+.detail-back span { margin-left: 8px; }
+.detail-container { max-width: 1200px; margin: auto; padding: 0 24px 70px; }
+.detail-breadcrumb { display: flex; flex-wrap: wrap; gap: 12px; padding: 24px 0; font-size: 12px; color: #8b9084; line-height: 1.7; }
+.detail-breadcrumb [aria-current] { color: #4e5f49; overflow-wrap: anywhere; }
+.detail-breadcrumb a:hover { color: var(--green); }
+.detail-service-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; padding: 8px 16px; border: 1px solid #e4d8b6; background: #fcf9ee; color: #796c43; font-size: 12px; }
+.detail-service-notice .el-button { flex-shrink: 0; }
+.detail-loading, .detail-missing { min-height: 450px; padding: 50px; background: #fff; border: 1px solid var(--line); }
+.detail-missing { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.detail-missing > svg { width: 50px; height: 50px; color: #9ba78d; }
+.detail-missing h1 { font-size: 24px; color: var(--green); }
+.detail-missing p { margin: 0 0 26px; font-size: 14px; line-height: 1.8; color: var(--muted); }
+
+/* 商品主图和缩略图：固定图片容器比例，图片加载失败也不会导致布局塌陷。 */
+.detail-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; }
+.detail-gallery { min-width: 0; }
+.detail-main-image { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid #e6e8dc; border-radius: 8px; background: #edf0e6; }
+.detail-main-image > .el-image { display: block; width: 100%; height: 100%; }
+.detail-main-image :deep(.el-image__inner) { transition: transform .4s; }
+.detail-main-image:hover :deep(.el-image__inner) { transform: scale(1.025); }
+.detail-image-error { display: flex; width: 100%; height: 100%; min-height: 100px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #eef1e8; color: #8d9a7f; font-size: 13px; }
+.detail-image-error svg { width: 38px; height: 38px; }
+.detail-photo-badge { position: absolute; top: 18px; left: 18px; max-width: calc(100% - 36px); padding: 7px 13px; border-radius: 3px; background: #fffcf0ed; color: var(--green); font-size: 11px; letter-spacing: 1px; overflow-wrap: anywhere; pointer-events: none; }
+.detail-image-count { position: absolute; right: 16px; bottom: 16px; padding: 5px 12px; border-radius: 20px; background: #203a2ab3; color: #fff; font-size: 11px; pointer-events: none; }
+.detail-gallery-bottom { display: flex; justify-content: space-between; gap: 10px; margin: 13px 0 16px; color: #909684; font-size: 11px; }
+.detail-thumbnails { display: flex; gap: 11px; overflow-x: auto; padding: 3px; scrollbar-width: thin; }
+.detail-thumbnails button { flex: 0 0 76px; width: 76px; height: 76px; padding: 3px; border: 1px solid #dfe3d6; border-radius: 5px; background: #fff; cursor: pointer; }
+.detail-thumbnails button.is-active { border: 2px solid var(--green); padding: 2px; }
+.detail-thumbnails button:hover { border-color: var(--green); }
+.detail-thumbnails .el-image { width: 100%; height: 100%; border-radius: 2px; }
+.detail-thumbnails svg { width: 24px; height: 24px; margin: auto; color: #8d9a7f; }
+
+/* 购买信息：价格、规格和购买动作逐层排列，所有价格和库存均来自商品数据。 */
+.detail-purchase { min-width: 0; padding-top: 5px; }
+.detail-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 2px; color: var(--green); }
+.detail-eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: #8a9e65; }
+.detail-eyebrow small { margin-left: auto; color: #a4ac96; font-size: 9px; letter-spacing: 2px; }
+.detail-origin { display: flex; align-items: center; gap: 5px; margin: 26px 0 9px; color: #7e8a70; font-size: 12px; }
+.detail-origin svg, .detail-story-origin svg { flex-shrink: 0; width: 15px; height: 15px; }
+.detail-purchase h1 { margin: 0; font-size: clamp(26px, 2.5vw, 34px); font-weight: 600; letter-spacing: 1px; line-height: 1.45; color: #2d4530; overflow-wrap: anywhere; }
+/* 名称前使用发布商品时填写的角标；标题在余下空间中换行，兼容长商品名。 */
+.detail-title-row { display: flex; align-items: center; gap: 12px; }
+.detail-title-row h1 { flex: 1; min-width: 0; }
+.detail-title-badge { flex: 0 1 auto; max-width: 32%; padding: 5px 9px; border-radius: 3px; background: var(--green); color: #fffdf0; font-size: 11px; font-weight: 500; line-height: 1.6; letter-spacing: .5px; overflow-wrap: anywhere; }
+.detail-subtitle { margin: 12px 0 16px; color: #828975; font-size: 14px; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+.detail-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 23px; }
+.detail-tags span { padding: 4px 9px; border: 1px solid #e0e5d4; border-radius: 3px; background: #f4f6ed; color: #788368; font-size: 10px; }
+.detail-price-panel { padding: 18px 22px; border: 1px solid #e7e9db; border-radius: 5px; background: linear-gradient(110deg, #eef3e5, #f6f6ec); }
+.detail-price-caption { color: #81916e; font-size: 11px; }
+.detail-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 3px; color: var(--green); }
+.detail-price > span { font-size: 21px; }
+.detail-price strong { font-size: 37px; font-weight: 600; letter-spacing: -.8px; line-height: 1.5; }
+.detail-price small { margin-left: 7px; font-size: 12px; color: #818975; overflow-wrap: anywhere; }
+.detail-price-panel p { margin: 5px 0 0; color: #8a947f; font-size: 10px; line-height: 1.8; }
+/* 说明与销量共用底行，销量靠右；小屏下自然换行，不遮挡价格或文字。 */
+.detail-price-bottom { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 7px 16px; margin-top: 5px; }
+.detail-price-bottom p { flex: 1 1 220px; margin: 0; }
+.detail-sales { flex: 0 0 auto; margin-left: auto; color: #89967b; font-size: 11px; line-height: 1.8; white-space: nowrap; }
+.detail-sales strong { color: var(--green); font-size: 12px; font-weight: 500; }
+.detail-brief { display: flex; flex-direction: column; gap: 15px; margin: 23px 0; font-size: 12px; }
+.detail-brief > div { display: flex; gap: 20px; }
+.detail-brief dt { flex: 0 0 32px; color: #949a89; }
+.detail-brief dd { margin: 0; color: #58644f; overflow-wrap: anywhere; }
+.detail-brief dd.is-sold-out { color: #ac664c; }
+.detail-quantity-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding-top: 21px; border-top: 1px solid var(--line); }
+.detail-quantity-row > span { color: #77816b; font-size: 12px; }
+.detail-quantity-row .el-input-number { width: 128px; }
+.detail-quantity-row small { font-size: 11px; color: #979e8c; }
+.detail-purchase-warning { margin: 17px 0 0; padding: 10px 12px; border-radius: 4px; background: #f5eedf; font-size: 12px; color: #8d7448; line-height: 1.7; }
+.detail-purchase-actions { display: flex; gap: 12px; margin-top: 24px; }
+.detail-purchase-actions .el-button { min-height: 48px; margin: 0; border-radius: 4px; font-size: 14px; }
+.detail-purchase-actions svg { width: 19px; height: 19px; margin-right: 9px; }
+.detail-add-button { flex: 1; min-width: 0; }
+.detail-favorite-button { width: 143px; border-color: #cbd6bf; color: var(--green); background: #fcfcf6; }
+.detail-favorite-button.is-favorite { border-color: #97ad83; background: #eaf1e2; }
+.detail-favorite-button.is-favorite svg { fill: #dce8d0; }
+.detail-bag-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 24px; color: #9a9e90; font-size: 10px; }
+.detail-bag-hint button { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 2px 0; background: none; color: var(--green); font-size: 12px; cursor: pointer; }
+.detail-bag-hint button svg { flex: 0 0 16px; width: 16px; height: 16px; }
+.detail-floating-actions { bottom: max(27px, env(safe-area-inset-bottom)); }
+.detail-demo-note { display: flex; align-items: flex-start; gap: 8px; padding: 14px 0; border-top: 1px dashed #dfe4d6; color: #8b9580; }
+.detail-demo-note svg { flex: 0 0 15px; width: 15px; height: 15px; margin-top: 2px; }
+.detail-demo-note p { margin: 0; font-size: 10px; line-height: 1.9; }
+
+/* 原生 Element Plus 选项卡负责键盘切换；右侧小档案使用真实商品字段。 */
+.detail-content { margin-top: 56px; padding: 0 32px 32px; border: 1px solid #e6e9dd; border-radius: 6px; background: #fffefb; }
+.detail-content :deep(.el-tabs__header) { margin: 0 0 34px; }
+.detail-content :deep(.el-tabs__item) { height: 62px; padding: 0 27px; font-size: 14px; color: #7d8672; }
+.detail-content :deep(.el-tabs__item.is-active) { color: var(--green); font-weight: 600; }
+.detail-content :deep(.el-tabs__nav-wrap::after) { height: 1px; background: #e8ebdf; }
+.detail-story-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 40px; align-items: start; }
+.detail-section-kicker { color: #99a088; font-size: 9px; letter-spacing: 2px; line-height: 1.7; }
+.detail-story h2 { margin: 10px 0 15px; font-size: 24px; font-weight: 500; color: #3b5536; letter-spacing: 2px; }
+.detail-story-origin { display: flex; gap: 5px; align-items: center; margin: 0 0 15px; color: #8c987e; font-size: 12px; }
+.detail-story-copy { margin: 0 0 25px; font-size: 14px; line-height: 2; color: #727b67; white-space: pre-line; overflow-wrap: anywhere; }
+.detail-story-photo { margin-top: 16px; overflow: hidden; border-radius: 4px; background: #f1f3eb; }
+.detail-story-photo .el-image { display: block; width: 100%; }
+.detail-story-photo :deep(.el-image__inner) { display: block; max-height: 640px; }
+.detail-story-photo .detail-image-error { min-height: 220px; }
+.detail-facts-card { padding: 25px 22px; border: 1px solid #e2e7d7; border-radius: 5px; background: #f5f7ee; }
+.detail-facts-card h3 { margin: 10px 0 21px; color: #47623c; font-size: 18px; font-weight: 500; letter-spacing: 2px; }
+.detail-facts-card dl { margin: 0; }
+.detail-facts-card dl > div { padding: 12px 0; border-top: 1px solid #e4e8d9; }
+.detail-facts-card dt { margin-bottom: 7px; font-size: 10px; color: #99a08b; }
+.detail-facts-card dd { margin: 0; font-size: 12px; line-height: 1.7; color: #596c4e; overflow-wrap: anywhere; }
+.detail-facts-card > p { margin: 16px 0 0; font-size: 10px; line-height: 1.8; color: #a0a68f; }
+.detail-spec-table { margin: 0; border: 1px solid #e5e9dd; border-bottom: 0; }
+.detail-spec-table > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); border-bottom: 1px solid #e5e9dd; font-size: 13px; line-height: 1.9; }
+.detail-spec-table dt { padding: 15px 20px; background: #f4f6ee; color: #829073; }
+.detail-spec-table dd { margin: 0; padding: 15px 20px; color: #57664e; overflow-wrap: anywhere; }
+.detail-notice-copy { max-width: 790px; padding: 0 6px; color: #727c66; }
+.detail-notice-copy h2 { font-size: 21px; font-weight: 500; color: #3d5c36; }
+.detail-notice-copy ol { padding-left: 22px; }
+.detail-notice-copy li { padding: 8px 0; font-size: 13px; line-height: 1.9; }
+
+/* 商品 AI 咨询入口沿用主题色，小禾苗仍在原悬浮面板中回复。 */
+.detail-ai-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 30px; padding: 20px 24px; border: 1px solid #dfe7d5; border-radius: 8px; background: #f4f7ee; }
+.detail-ai-entry > div:first-child { display: flex; align-items: center; gap: 13px; }
+.detail-ai-entry > div:first-child > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #e0ead5; color: #315e40; font-weight: 600; }
+.detail-ai-entry h3 { margin: 0 0 6px; color: #315e40; font-size: 14px; font-weight: 500; }
+.detail-ai-entry p { margin: 0; color: #869477; font-size: 11px; }
+.detail-ai-questions { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-ai-questions button { padding: 9px 12px; border: 1px solid #cddcbd; border-radius: 5px; background: #fff; color: #537147; font-size: 11px; cursor: pointer; }
+.detail-ai-questions button:hover { background: #e9f0e1; border-color: #9ab587; }
+/* 推荐区仅从已公开的商品目录取数据，优先展示同分类。 */
+.detail-related { margin-top: 49px; }
+.detail-related-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.detail-related-heading h2 { margin: 7px 0 0; font-size: 23px; font-weight: 500; color: #3c5735; letter-spacing: 1px; }
+.detail-related-heading > a { color: #74866a; font-size: 12px; white-space: nowrap; }
+.detail-related-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.detail-related-card { min-width: 0; overflow: hidden; border: 1px solid #e3e7da; border-radius: 5px; background: #fff; transition: transform .2s, box-shadow .2s; }
+.detail-related-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px #314c3010; }
+.detail-related-card > .el-image { display: block; width: 100%; aspect-ratio: 1.25; }
+.detail-related-card > div:last-child { padding: 16px; }
+.detail-related-card > div:last-child > span { font-size: 10px; color: #929c85; }
+.detail-related-card h3 { margin: 9px 0 13px; font-size: 14px; font-weight: 500; color: #4b6042; overflow-wrap: anywhere; }
+.detail-related-card p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; margin: 0; }
+.detail-related-card strong { color: var(--green); font-size: 17px; font-weight: 500; }
+.detail-related-card small { color: #9b9f92; font-size: 10px; }
+.detail-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 28px max(24px, calc((100% - 1152px) / 2)); border-top: 1px solid #e2e6d8; background: #eff2e7; }
+.detail-footer-brand { font-size: 21px; font-weight: 600; letter-spacing: 2px; color: var(--green); }
+.detail-footer > span { font-size: 11px; color: #8a957e; }
+.detail-footer small { margin-left: auto; font-size: 10px; color: #9ca58f; }
+
+@media (max-width: 1050px) {
+  .detail-overview { gap: 36px; }
+  .detail-header-caption { letter-spacing: 1px; }
+  .detail-purchase h1 { font-size: 28px; }
+  .detail-origin { margin-top: 20px; }
+  .detail-story-layout { grid-template-columns: minmax(0, 1fr) 230px; gap: 24px; }
+  .detail-price-panel { padding: 14px 18px; }
+  .detail-content { padding-right: 24px; padding-left: 24px; }
+}
+@media (max-width: 760px) {
+  .detail-header { display: flex; height: 76px; padding: 0 20px; gap: 20px; }
+  .detail-header .brand { flex-shrink: 0; }
+  .detail-header-caption { display: none; }
+  .detail-header .header-actions { margin-left: auto; gap: 19px; }
+  .detail-nav-inner { padding: 0 20px; gap: 25px; font-size: 11px; }
+  .detail-container { padding: 0 20px 42px; }
+  .detail-breadcrumb { padding: 19px 0; gap: 8px; font-size: 11px; }
+  .detail-overview { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .detail-gallery { max-width: 560px; width: 100%; margin: auto; }
+  .detail-thumbnails button { flex-basis: 65px; width: 65px; height: 65px; }
+  .detail-purchase { padding: 0; }
+  .detail-purchase h1 { font-size: 29px; }
+  .detail-origin { margin-top: 22px; }
+  .detail-price-panel { padding: 17px 20px; }
+  .detail-content { margin-top: 32px; padding: 0 20px 24px; }
+  .detail-content :deep(.el-tabs__header) { margin-bottom: 25px; }
+  .detail-content :deep(.el-tabs__item) { height: 56px; padding: 0 20px; font-size: 13px; }
+  .detail-story-layout { grid-template-columns: minmax(0, 1fr); gap: 25px; }
+  .detail-story h2 { font-size: 22px; }
+  .detail-facts-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .detail-related { margin-top: 35px; }
+  .detail-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .detail-related-heading h2 { font-size: 21px; }
+  .detail-footer { gap: 15px; padding: 25px 20px; }
+  .detail-footer small { flex-basis: 100%; margin: 0; }
+  .detail-spec-table > div { grid-template-columns: 94px minmax(0, 1fr); font-size: 12px; }
+  .detail-spec-table dt, .detail-spec-table dd { padding: 13px 12px; }
+  .detail-service-notice { align-items: flex-start; }
+  .detail-missing { padding: 30px 15px; }
+  .detail-missing h1 { font-size: 21px; }
+}
+@media (max-width: 380px) {
+  .detail-header { padding: 0 14px; }
+  .detail-header .header-actions { gap: 13px; }
+  .detail-container { padding-right: 14px; padding-left: 14px; }
+  .detail-favorite-button { width: 115px; }
+  .detail-purchase-actions { gap: 9px; }
+  .detail-purchase-actions .el-button { padding: 12px; font-size: 13px; }
+  .detail-purchase-actions svg { margin-right: 5px; width: 17px; }
+  .detail-bag-hint { align-items: flex-start; }
+  .detail-bag-hint > span { max-width: 110px; line-height: 1.7; text-align: right; }
+  .detail-content { padding-right: 15px; padding-left: 15px; }
+  .detail-related-card > div:last-child { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-main-image :deep(.el-image__inner), .detail-related-card { transition: none; }
+}

@@ -1,0 +1,226 @@
+﻿禾风集 · 用户身份筛选与农户身份管理说明
+更新日期：2026 年 11 月 3 日
+
+一、这次可以使用的功能
+
+1. 后台管理 → 用户列表
+   搜索框右侧新增“全部用户 / 普通用户 / 农户”三个筛选按钮。
+   点击即查询数据库，搜索条件、分页数量与结果总数都会跟随筛选。
+   农户指 role=FARMER 且 farmer_status=APPROVED 的已认证用户。
+   未申请、待审核、申请驳回、身份撤销或主动放弃的账号都归入普通用户。
+
+2. 农户身份标识
+   已认证农户的头像前显示绿色“农户”标签。
+   身份撤销或主动放弃后，重新查询时不再显示该标签。
+
+3. 管理员驳回农户身份
+   农户行右侧显示“驳回农户身份”按钮，普通用户行没有该按钮。
+   点击后填写 1～300 字原因，确认后才提交；取消不会修改账号。
+   驳回原因会保存到数据库，用户可以在设置页和站内通知中查看。
+   这是撤销已经通过审核的农户身份，与驳回待审核申请有所区别。
+
+4. 用户主动放弃
+   登录已认证农户账号，在商城头像菜单 → 设置 → 个人资料，找到“我的农户身份”。
+   点击“放弃农户身份”，阅读影响说明后选择“继续验证”。
+   在安全弹窗输入当前登录密码，获取并输入当前登录手机号的六位验证码，再选择“验证并放弃身份”。
+   只有后端同时验证账号、密码、专用验证码和有效农户身份后，才执行放弃。
+   选择“保留身份”、关闭确认框、取消验证或验证失败时，不会更改身份。
+   当前验证码为本地开发演示码，生成后显示在弹窗，不发送真实短信。
+
+二、身份变更后会发生什么
+
+1. 账号恢复为普通用户，原来的登录状态保留，仍可正常使用商城。
+2. 收藏、购物袋、个人资料及已有订单记录保留，不删除账号。
+3. 该农户的商品全部下架，商品档案保留，并恢复为待审核状态。
+4. 后端不再授予农户接口权限；已经打开的农户页面在身份同步后回到设置页。
+5. 管理员不能直接审核通过或上架已经失去农户身份的用户商品。
+6. 用户仍可重新申请入驻；新申请通过后，旧商品需要单独审核后才能再次上架。
+7. 已生成的演示订单仍在数据库，但失去农户身份后不能继续在农户面板发货。
+   当前项目没有新增管理员代发货或订单转交功能。
+
+三、数据库字段
+
+本次没有新增表或字段，使用现有 VARCHAR 状态字段保存新状态。
+
+users 表：
+- role：USER 普通用户，FARMER 农户。
+- farmer_status：记录农户身份状态，与 role 一起决定权限。
+
+farmer_status 的取值：
+NONE       未申请
+PENDING    入驻申请待审核
+APPROVED   已审核通过，具备农户身份
+REJECTED   入驻申请审核驳回
+REVOKED    管理员已撤销原有农户身份
+WITHDRAWN  用户主动放弃农户身份
+
+farmer_applications 表：
+- status：当前申请结果，增加识别 REVOKED、WITHDRAWN。
+- review_note：撤销原因或主动放弃说明。
+- reviewed_at：本次处理时间。
+- reviewed_by：管理员撤销时记录管理员编号；本人主动放弃时为空。
+
+撤销或放弃会更新该账号最近一条申请记录的状态、意见与处理时间，保留申请资料和图片。
+这不是独立的完整操作审计表，不会额外保存同一条记录每一次旧意见的版本。
+重新申请会新增申请记录，先前的申请记录保留。
+
+shop_products 表：
+- published：设为 false，前台不再销售。
+- approval_status：设为 PENDING，再次上架前需要审核。
+- owner_id：保留原农户编号，不转移商品归属。
+
+四、前后端接口
+
+GET /api/admin/members
+参数：keyword 搜索昵称或手机号；type 空/USER/FARMER；page 从 0 开始；size 每页数量。
+响应：items 列表、total 总数；每项增加 role、farmerStatus。
+需要管理员身份，普通用户不能读取后台目录。
+
+PATCH /api/admin/members/{id}/farmer-status
+请求：{ "note": "基地经营材料需要补充核验" }
+需要管理员身份、有效 CSRF 令牌和非空原因。
+响应：最新 user 和 application。
+
+POST /api/account/farmer-application/withdraw
+请求：{ "expectedUserId": 当前用户编号, "currentPassword": "当前登录密码", "code": "六位专用验证码" }
+需要登录用户身份、有效 CSRF 令牌、正确密码和 WITHDRAW_FARMER 用途的验证码。
+后端始终使用已登录用户编号作为操作对象，expectedUserId 只用于防止多标签页切换账号后误操作。
+响应：最新 user 和 application。
+
+POST /api/account/security/codes
+请求：{ "expectedUserId": 当前用户编号, "currentPassword": "当前登录密码", "action": "WITHDRAW_FARMER" }
+获取前先校验密码和农户身份；目标使用数据库中当前登录手机号，不使用申请表联系电话或客户端 target。
+验证码仅限当前用户与本次用途，有效期 5 分钟，重发间隔 60 秒，输错 5 次作废，成功使用立即作废。
+
+GET /api/account/farmer-application
+沿用现有接口，返回当前申请及结果，可读取撤销原因和主动放弃说明。
+
+五、主要代码文件及作用
+
+frontend/src/views/Admin.vue
+后台用户筛选、头像前的身份标签、驳回原因输入框、撤销成功后的列表刷新。
+农户审核列表和详情也能区分“身份已撤销”和“已主动放弃”。
+撤销筛选结果最后一页的最后一位农户后，会回到仍有数据的页码。
+
+frontend/src/styles/admin.css
+新增身份筛选按钮及绿色农户标签的样式，保留现有后台布局。
+
+frontend/src/views/Settings.vue
+认证农户的主动放弃入口、后果确认，确认后打开 SecurityEditor.vue 安全验证弹窗。
+撤销后显示管理员原因，主动放弃后显示相应说明，并保留重新申请入口。
+
+frontend/src/components/SecurityEditor.vue
+复用已有账号安全弹窗，增加当前密码、脱敏手机号、六位验证码及验证提交。
+负责发送倒计时、开发验证码提示、错误提示、成功后的身份和申请状态同步、商品目录刷新。
+关闭窗口清空敏感输入，切换账号或操作时丢弃旧请求，防止旧验证码回填。
+
+frontend/src/views/Farmer.vue
+监听用户编号、角色与农户状态，身份失效时离开农户面板。
+监听分别比较各个字段，避免只是刷新同一份资料就重复触发跳转。
+
+frontend/src/utils/farmer-status.js
+统一判断是否为认证农户，统一状态名称、结果标题和提示颜色。
+
+frontend/src/api/admin.js
+封装管理员撤销身份请求。
+
+frontend/src/api/farmer.js
+封装本人主动放弃身份请求，同时提交账号核对编号、当前密码和验证码，复用已有 Cookie 和 CSRF 流程。
+
+frontend/src/stores/farmerApplication.js
+设置页与全站通知共用当前申请。
+角色变化时先刷新后端身份，完成后再次核对账号和请求版本，避免旧请求覆盖新状态。
+
+frontend/src/components/FarmerReviewNotice.vue
+全站农户结果通知增加管理员撤销身份及原因提示。
+主动放弃由本人确认并在设置页即时显示结果，不额外弹出审核失败通知。
+
+frontend/src/router/index.js
+已有登录但不具备农户权限时，访问农户路由进入设置页。
+
+backend/src/main/java/com/hefengji/auth/Account.java
+解释用户角色和新增状态的含义，字段本身不变。
+
+backend/src/main/java/com/hefengji/auth/AccountRepository.java
+在数据库分页前按身份和关键词筛选用户，避免前端只筛选当前页。
+
+backend/src/main/java/com/hefengji/auth/MemberDirectory.java
+校验身份筛选参数，并只返回列表所需的公开资料和身份字段。
+
+backend/src/main/java/com/hefengji/admin/AdminController.java
+管理员用户列表接口增加 type 参数，并增加撤销身份入口。
+
+backend/src/main/java/com/hefengji/farmer/FarmerApplicationController.java
+增加主动放弃入口，只处理登录账号自己的身份。
+
+backend/src/main/java/com/hefengji/farmer/FarmerDtos.java
+定义原因长度、必填校验、账号核对字段和身份变更响应结构。
+
+backend/src/main/java/com/hefengji/auth/AccountSecurityService.java
+先复核当前密码和有效农户身份，再发送或校验 WITHDRAW_FARMER 专用验证码。
+验证码绑定用户编号、数据库当前登录手机号和操作用途，不能混用登录或注销验证码。
+
+backend/src/main/java/com/hefengji/farmer/FarmerService.java
+调用账号安全服务完成验证后才执行身份变更，与验证共用一笔事务和用户行锁。
+一笔事务中更新用户角色、申请结果和商品状态；任一步失败则回滚。
+身份变更、入驻审核和农户写操作锁定同一用户记录，避免并发操作覆盖身份。
+只允许审核当前待审核申请，旧的撤销记录不能通过重复审核恢复身份。
+
+backend/src/main/java/com/hefengji/farmer/FarmerApplicationRepository.java
+审核前查询申请所属用户，再锁定对应用户记录。
+
+backend/src/main/java/com/hefengji/catalog/ProductRepository.java
+读取该农户所有商品，用于统一下架与恢复待审核状态。
+
+backend/src/main/java/com/hefengji/catalog/ShopProduct.java
+提供更新商品状态处理时间的方法。
+
+backend/src/main/java/com/hefengji/catalog/CatalogService.java
+管理员只允许查看及审核农户商品；编辑、直接上下架和删除由后端统一拦截。审核通过时检查卖家是否仍具备有效农户身份。
+
+backend/src/test/java/com/hefengji/farmer/FarmerIdentityIntegrationTest.java
+使用独立 H2 测试库验证：身份筛选、权限隔离、原因保存、商品下架、订单保留、
+收藏购物袋保留、CSRF、账号变化保护、重复操作和重新申请。
+
+六、本次验证及本机运行情况
+
+1. 前端生产构建通过。
+2. 本次完整后端测试共 74 项通过，其中身份管理集成测试 8 项，包含密码和验证码的安全检查。
+3. 浏览器验证筛选、搜索、重置、翻页、标签、空原因拦截、取消操作、
+   最后一页撤销后回页、主动放弃、重新申请、撤销通知、失效面板跳转和手机宽度布局。
+4. 身份管理功能当时的数据库结构检查返回 READY。后续商品审核意见增加了新字段，需要另行升级，见本文末尾的新记录。
+5. 身份管理功能交付时后端已重启，健康检查正常，并成功连接本机 MySQL；不代表后续商品审核新版已经启动。
+6. 使用独立临时管理员会话读取真实数据库用户列表，全部/普通用户/农户筛选通过；随后退出该验证会话。
+7. 未使用真实账号执行撤销或主动放弃；这些写入流程在独立测试库和浏览器模拟接口中验证。
+
+页面操作：按 Ctrl+F5 刷新浏览器后，进入后台“用户列表”查看。
+以后修改后端代码后，可在项目根目录执行：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+
+2026-11-03 补充：主动放弃已接入密码与专用验证码校验。详细交互、接口和代码职责见《农户身份放弃安全验证说明.txt》。
+
+2026-11-03 补充：个人主页与农户面板之间的入口
+
+1. 个人中心欢迎卡片右下角新增“进入农户管理”，点击跳转 /farmer。
+   仅 role=FARMER 且 farmerStatus=APPROVED 时显示，状态直接跟随后端用户资料更新。
+   普通用户、待审核、申请驳回、身份撤销和主动放弃后均不显示。
+2. 农户面板右上角复用 AccountMenu.vue，头像点击进入个人中心，鼠标悬停显示下拉菜单。
+   菜单包括个人中心、农户管理、我的订单、我的收藏、收货地址、设置和退出登录。
+   农户名称与“认证农户”的横排外观保留；手机端保留可点击头像，隐藏经营名称以节省空间。
+3. 修改文件：
+   frontend/src/views/UserCenter.vue：认证判断、欢迎卡片按钮及手机布局。
+   frontend/src/components/AccountMenu.vue：farmer 外观参数、认证农户菜单项和共用跳转。
+   frontend/src/views/Farmer.vue：用账户组件替换原来的静态头像和名称。
+   frontend/src/styles/farmer.css：移除会隐藏整个账户组件的手机样式及旧名称布局规则。
+4. 本次只修改前端，数据库和后端接口无需变更；关键逻辑已添加代码注释，原文件已备份。
+5. 验证：前端生产构建通过；浏览器验证按钮位置、认证状态控制、悬停菜单、各项跳转、
+   身份变化隐藏、退出登录，以及 320/390/760 像素宽度和触屏点击，未出现运行时错误。
+
+2026-11-03 补充：用户行对齐与商品审核权限
+1. 每个用户行都保留同宽的身份标签位置，普通用户和农户的头像、昵称纵向对齐。
+2. 原有农户身份撤销 / 放弃流程继续保留。商品重置为待审核时清除过期商品意见，身份原因仍保存在申请表。
+3. 管理员不能再编辑、直接上下架或删除农户商品，只能只读查看及审核；商品驳回必填原因。
+4. 新增 shop_products.review_note，与 farmer_applications.review_note 用途不同。
+5. 本次尚未在真实 MySQL 补齐该列，也未重启为商品审核新版。请运行 scripts/Enable-ProductReview.ps1，
+   在本机输入 MySQL root 密码完成升级后，按 Ctrl+F5 刷新页面。
+6. 详细字段、代码职责和验证记录见《商品审核权限与驳回原因说明.txt》。此前“已重启 / READY”为各历史步骤的记录。

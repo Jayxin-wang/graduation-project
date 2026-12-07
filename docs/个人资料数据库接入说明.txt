@@ -1,0 +1,98 @@
+禾风集个人资料数据库接入说明
+更新时间：2026 年 11 月 2 日
+
+一、接入范围与当前启用条件
+
+代码已接入 Spring Boot 资料保存接口，并通过前端构建、29 项后端测试和独立测试环境的浏览器验证。
+本机 MySQL 的五个个人资料字段已于 2026 年 11 月 2 日完成升级，新版后端已启动并通过真实 MySQL 验证。
+本机应用账号 hefengji_app 仍只有 SELECT、INSERT、UPDATE、DELETE 权限；不需要为日常使用增加 ALTER 权限。
+自动重启脚本已修复 Java @argfile 中双反斜杠路径的识别，并核对完整项目目录与 Java 主类。
+真实浏览器使用临时账号验证，直接查询 users 确认入库后已删除测试账号、关联会话及头像。
+
+以下命令用于今后检查、重启，或升级其他电脑上的旧数据库。本机已完成，刷新页面即可使用。
+在 D:\Develop\temp\毕业设计 的 VS Code 终端运行：
+powershell -ExecutionPolicy Bypass -File .\scripts\Upgrade-ProfileDatabase.ps1 -RestartBackend
+
+仅缺少字段时提示输入安装 MySQL 时设置的 root 密码；字段齐全时直接跳过，不再要求密码。
+输入时不显示，密码仅本机临时使用，不保存到项目。
+脚本补齐字段后，确认 8080 程序属于本项目才会重启后端。完成后按 Ctrl+F5 刷新商城。
+也可以用 DBeaver 中有 ALTER 权限的连接执行 backend/database/profile-upgrade.sql，然后重启后端。
+日常启动时 Start-Backend.ps1 会检查字段是否齐全；仅缺字段时提示执行升级。
+
+二、数据库字段与头像存储
+
+users.id：当前账号编号，不接受客户端指定要修改哪个账号。
+users.nickname：昵称，前后端校验 1～20 个字。
+users.avatar_url：头像地址，例如 /api/avatars/随机编号.jpg，不是图片的 Base64 文本。
+users.gender：male 男、female 女、secret 保密，默认保密。
+users.birthday：DATE，允许不填写，不允许早于 1900 年或晚于今天。
+users.region：省市文本，最多 50 个字，允许为空，不是收货地址。
+users.signature：个性签名，最多 80 个字，允许为空。
+users.profile_updated_at：最后一次资料保存时间；为空表示尚未保存新版资料。
+
+年龄由生日实时计算，不单独保存，避免每年手动更新。
+原有手机号、密码摘要、协议版本、注册时间和用户编号保持原用途，不由资料接口修改。
+头像文件默认保存到 backend/data/avatars。可通过 HFJ_AVATAR_DIRECTORY 环境变量指定持久目录。
+头像在前端压缩后上传，后端再校验真实格式、尺寸并重新编码为 256×256 JPEG。
+换头像或恢复默认后，数据库提交成功才会清理旧图；事务失败会清理新图。
+备份或搬迁项目数据时，必须同时备份 MySQL 和头像目录。头像目录不提交到 Git。
+
+三、修改资料的执行流程
+
+1. 打开个人中心时，从 GET /api/auth/me 读取当前账号最新资料。
+2. 点击铅笔，把当前资料复制到表单草稿；取消编辑不修改数据库。
+3. 点击保存，Element Plus 先校验填写内容。
+4. axios 取得 CSRF 令牌后，发送 PUT /api/auth/profile。
+5. 后端根据登录 Cookie 确认用户，再核对 expectedUserId，防止弹窗打开期间切换账号。
+6. 后端锁定 users 对应行并保存白名单字段，事务提交后返回最新 user。
+7. 前端更新共享状态，头像菜单和个人中心同步刷新；其他标签页收到通知后向服务器读取新资料。
+8. 保存失败保留表单草稿，并显示错误；不会提示假成功，也不会覆盖界面上的已保存资料。
+
+四、旧浏览器资料如何保留
+
+旧版 localStorage 键为 he-feng-ji-profile:用户编号。
+新版第一次恢复登录时，如果发现旧资料，且后端 profileUpdatedAt 为 null，会自动尝试导入。
+前端和后端都限制为一次性导入。数据库已经保存过新版资料时，其他浏览器的旧缓存不能覆盖新内容。
+旧键保留作迁移备份，正常展示与保存以数据库数据为准。清空本地存储不会删除已成功入库的资料。
+如果导入失败，旧资料仍保留；打开编辑窗口再点击保存即可重试。
+资料迁移按账号处理，浏览器存储中的角色、手机号或账号编号不会决定服务器更新哪个用户。
+
+五、主要文件
+
+frontend/src/components/ProfileEditor.vue：资料编辑表单、图片处理入口和保存状态。
+frontend/src/stores/profile.js：服务端资料共享、保存调用、旧资料一次性迁移和异步响应保护。
+frontend/src/api/auth.js：axios 接口，新增 updateProfile，复用 Cookie 与 CSRF。
+frontend/src/utils/avatar.js：选择头像后在浏览器中裁剪压缩，上传本项目后端。
+backend/src/main/java/com/hefengji/auth/ProfileController.java：资料保存和图片读取接口。
+backend/src/main/java/com/hefengji/auth/ProfileService.java：账号核对、事务更新、旧资料导入规则。
+backend/src/main/java/com/hefengji/auth/ProfileDtos.java：可更新字段与参数校验。
+backend/src/main/java/com/hefengji/auth/AvatarStorage.java：验证、重编码、保存和清理头像。
+backend/src/main/java/com/hefengji/auth/Account.java：users 表映射，新增个人资料字段。
+backend/src/main/java/com/hefengji/auth/AuthDtos.java：登录、注册和 me 返回的公开用户资料。
+backend/database/schema.sql：新数据库的完整表定义。
+backend/database/profile-upgrade.sql：旧 users 表的可重复增量升级。
+scripts/Upgrade-ProfileDatabase.ps1：结构检查、root 安全输入、升级和可选后端重启。
+backend/src/test/java/com/hefengji/auth/ProfileIntegrationTest.java：9 项资料及头像接口回归测试。
+
+六、如何在 DBeaver 查看保存结果
+
+完成升级后刷新 users 表，执行下面的查询，不需要查看或修改密码摘要：
+SELECT id, phone, nickname, gender, birthday, region, signature, avatar_url, profile_updated_at
+FROM he_feng_ji.users
+ORDER BY id;
+
+先在网页修改签名并点击保存，再重新执行查询，signature 和 profile_updated_at 应一起更新。
+换浏览器登录同一账号，也应读取这些数据库字段，而不是旧浏览器的 localStorage。
+
+七、验证记录
+
+前端 npm run build 通过。
+后端 Maven test 共 29 项通过：原有管理员 10 项、普通认证 10 项、个人资料新增 9 项。
+新增用例覆盖：入库及新登录读取、CSRF/认证、账号隔离、字段校验、旧资料只导入一次、
+头像读取和旧图清理、伪造图片拒绝、选填项清空、导入与手动保存并发一致性。
+独立测试环境中，真实 Edge 浏览器已验证：旧资料导入、编辑保存、模拟失败后草稿保留、
+另一标签页同步、旧缓存不能覆盖数据库、清空 localStorage 后刷新仍能读取资料及头像。
+2026 年 11 月 2 日：本机 MySQL 升级和后端重启完成。真实 Edge 浏览器验证同样通过，
+并直接查询 users 核对昵称、性别、生日、地区、签名、头像地址及保存时间；退出后重新账密登录仍可读取。
+临时账号、关联会话和头像已清理，现有用户数量保持原样。重启脚本另外通过 8 种进程识别检查，
+包括 Maven 转义路径、带空格的参数文件、普通路径，以及拒绝其他项目、其他主类和相似目录。

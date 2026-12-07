@@ -1,0 +1,206 @@
+禾风集 · 用户列表对齐、农户商品审核与驳回原因说明
+更新日期：2026 年 11 月 3 日
+项目目录：D:\Develop\temp\毕业设计
+
+一、本次修改的内容
+
+1. 后台“用户列表”统一身份标签、头像、昵称的位置。
+   每一行都分成三个固定区域：身份标签位置、38 像素头像位置、昵称位置。
+   农户显示绿色“农户”标签，普通用户保留同宽空位。
+   这样农户与普通用户的头像、昵称各自纵向对齐；长昵称自动省略，悬停可查看完整文字。
+
+2. 后台“商品管理”根据商品归属显示操作。
+   平台商品：保留管理员新增、编辑、上架、下架、删除的原有功能。
+   农户商品：管理员只能查看详情和审核，不能修改内容、直接上下架或删除。
+   owner_id 为空表示平台商品；有 owner_id 表示归属于对应用户的农户商品。
+   这里依据商品的归属判断，即使原农户身份被撤销，也不会变成管理员可编辑的商品。
+
+3. 农户商品新增独立的只读详情窗口。
+   展示商品图片、名称、分类、产地、售价、售卖规格、商品编号、所属农户编号、
+   简介、库存、角标、排序、图片地址、审核状态、上下架状态、审核意见和更新时间。
+   图片可点击预览；详情使用文字展示，不使用可修改的输入框。
+   待审核商品可以通过或驳回；已通过商品可驳回；已驳回商品等待农户修改后重新提交。
+
+4. 驳回商品必须填写原因。
+   点击“驳回”或详情中的“驳回商品”后，先弹出原因输入框。
+   原因去除首尾空白后必须为 1～300 个字符；空内容、纯空白和超长内容不能提交。
+   点击取消不会发送修改请求。
+   提交成功后，原因写入 MySQL，而不是只保存在页面或浏览器中。
+   管理员商品列表、只读详情、农户概览最近商品及农户商品管理列表均显示原因。
+
+二、审核与上下架的流程
+
+农户新增 / 编辑商品
+  → 待审核 PENDING，保持下架，清空上一轮商品审核意见
+  → 管理员查看只读详情
+  → 通过：APPROVED；仅获得上架资格，不会自动上架
+  → 农户点击上架后，商品才出现在商城公开目录
+
+管理员驳回商品
+  → 填写原因并确认
+  → REJECTED；保存原因，同时强制下架
+  → 农户查看原因并修改
+  → 重新进入 PENDING，等待再次审核
+
+即使直接调用接口，已驳回商品也不能未经重新提交就直接审核通过。
+已失去有效农户身份的商品不能审核通过，但管理员仍可填写原因驳回。
+撤销 / 主动放弃农户身份时，旧商品下架并恢复待审核，同时清除上一轮商品审核意见；
+身份变更原因仍保存在 farmer_applications 中，属于另一类记录。
+
+三、数据库保存在哪里
+
+表名：he_feng_ji.shop_products
+新增字段：review_note
+类型：VARCHAR(300) NOT NULL DEFAULT ''
+用途：保存商品最近一次审核驳回原因，接口返回字段名为 reviewNote。
+
+相关原有字段：
+owner_id：商品所属农户用户编号，为空时表示平台商品。
+approval_status：PENDING 待审核、APPROVED 审核通过、REJECTED 已驳回。
+published：是否上架；审核状态和上下架状态分别管理。
+updated_at：最近修改或审核时间。
+
+注意：farmer_applications.review_note 保存的是“入驻申请 / 农户身份”的原因。
+shop_products.review_note 保存的是“某件商品”的原因，两者不会互相覆盖。
+本次没有增加商品审核历史表，只保存最近一次意见。
+农户重新提交或管理员审核通过后旧商品意见会清空，不能据此宣称已实现完整的历史审计。
+
+在 MySQL Workbench 中可执行以下只读查询查看：
+SELECT id, name, owner_id, approval_status, published, review_note, updated_at
+FROM he_feng_ji.shop_products
+ORDER BY updated_at DESC;
+
+四、当前本机状态与启用步骤（2026 年 11 月 3 日本次交付时）
+
+代码、页面、接口权限检查与数据库升级文件已准备好。
+本机现有 MySQL 商品表尚缺 review_note，应用账号仅有业务读写权限，没有 ALTER 改表权限。
+因此本次没有停止现有后端，也没有直接启动依赖新字段的版本，以免出现缺字段启动失败。
+此时前端对齐与只读详情已可刷新查看；实际审核提交需先完成下面的一次升级。
+前端检测到旧接口没有返回 reviewNote 时，会提示先升级并重启，避免原因被旧接口忽略。
+
+方式 A：推荐，在 VS Code 的 PowerShell 终端执行
+
+cd D:\Develop\temp\毕业设计
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-ProductReview.ps1
+
+脚本会：
+1. 先只读检查数据库结构。
+2. 如缺字段，在本机提示输入 MySQL root 密码，执行可重复运行的增量升级。
+3. 再检查结构，只有检查通过才重启本项目的后端。
+4. 检查本次后端启动日志与公开商品接口，再提示启用成功。
+5. 日志写入 .backups\product-review-startup，便于排查启动问题。
+
+需要的是安装 MySQL 时设置的 root 密码，不是商城管理员 wjx4532 的登录密码。
+安全输入时屏幕不显示字符是正常现象。密码不保存进源码，也不需要发到聊天中。
+如果不知道 root 密码，先保留现有运行环境，查看已有数据库连接配置或自行回忆安装时设置；
+不要移动数据目录、删除数据库或修改账户权限来绕过这个步骤。
+
+看到启用成功后，在浏览器按 Ctrl+F5 刷新，再进入后台商品管理。
+通常只需执行一次，以后字段已存在时不会重复新增。
+
+方式 B：已在 Workbench 使用有改表权限的账号登录
+
+打开并执行 backend/database/product-review-upgrade.sql。
+它只补充商品 review_note 字段，不会删除商品、用户、购物袋或订单。
+执行成功后，在项目根目录运行：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+
+不要用已经安装好的旧数据库反复执行删除重建操作；本次只需要新增一个字段。
+
+五、核心文件与代码职责
+
+frontend/src/views/Admin.vue
+  用户行增加固定身份标签占位。
+  isFarmerProduct 按 ownerId 判断商品归属。
+  viewProduct 打开只读详情；productDetail 保存当前查看的商品。
+  approveProduct 处理原因校验、审核请求、刷新结果及旧后端兼容提示。
+  编辑、上下架和删除入口对农户商品作前端限制。
+  后端返回农户商品业务权限错误时，显示提示并保留有效管理员登录。
+
+frontend/src/styles/admin.css
+  admin-member-cell 使用三列 Grid，保持不同身份的头像和昵称对齐。
+  admin-product-detail-* 定义只读详情、图片、长文本和手机宽度的显示。
+  admin-review-note 显示多行审核意见。
+
+frontend/src/api/admin.js
+  approveProduct(id, approved, note) 把审核决定与原因发送给后端。
+  沿用原 published 请求字段名；在 approval 接口中它表示“是否审核通过”。
+
+frontend/src/views/Farmer.vue
+frontend/src/styles/farmer.css
+  在概览和商品管理中展示后端 reviewNote，长原因换行。
+  提示农户通过审核后自行上架。
+
+backend/src/main/java/com/hefengji/catalog/ShopProduct.java
+  JPA 商品实体，把 Java 的 reviewNote 映射到 MySQL 的 review_note 列。
+
+backend/src/main/java/com/hefengji/catalog/CatalogDtos.java
+  ProductView 向页面返回审核意见。
+  ProductReviewInput 定义审核输入以及原因最大长度校验。
+
+backend/src/main/java/com/hefengji/catalog/CatalogService.java
+  requireAdminProduct 强制禁止管理员修改、上下架、删除农户商品。
+  approve 校验归属、有效农户身份、审核状态与原因，再写入状态和意见。
+  审核前与农户编辑共用用户行锁，并在获取锁后重新读取商品，避免使用等待前的旧内容。
+  事务保证状态、原因、下架处理一起成功或一起回滚。
+
+backend/src/main/java/com/hefengji/admin/AdminController.java
+  接收管理员审核请求，做请求字段校验，然后调用业务层。
+  管理接口仍要求管理员身份与写请求的 CSRF 令牌。
+
+backend/src/main/java/com/hefengji/farmer/FarmerDtos.java
+backend/src/main/java/com/hefengji/farmer/FarmerService.java
+  农户自己的商品接口返回审核意见；重新提交商品时清空旧原因并恢复待审核。
+  身份变化重置商品时同步清空过期商品意见。
+
+backend/database/schema.sql
+  新建数据库时包含 review_note。
+backend/database/farmer-upgrade.sql
+  旧项目的农户模块增量升级，现在包含此字段。
+backend/database/product-review-upgrade.sql
+  只补商品审核意见字段，适合直接在 Workbench 中执行。
+scripts/Upgrade-FarmerDatabase.ps1
+  检查结构，在确实缺少时使用本机安全输入的 root 密码升级。
+scripts/Enable-ProductReview.ps1
+  串联数据库升级、后端重启和可用性检查，供开发小白一次执行。
+
+backend/src/test/java/com/hefengji/farmer/FarmerProductReviewIntegrationTest.java
+  独立 H2 测试库验证管理员限制、原因必填与入库、审核流程、农户可见、
+  权限与 CSRF、平台商品功能、身份变化时的限制。
+backend/src/test/java/com/hefengji/farmer/FarmerIdentityIntegrationTest.java
+  保留身份撤销与主动放弃回归；原农户商品的管理员上架操作改为期望 403。
+
+六、接口说明
+
+GET /api/admin/products
+  管理员分页读取商品完整资料，可在现有列表结果上打开只读详情。
+  本次没有新增单独的详情请求；刷新列表会重新读取数据库。
+PATCH /api/admin/products/{id}/approval
+  请求示例：{ "published": false, "note": "请补充清晰的基地实拍图" }
+  published=false 表示驳回，原因必填；published=true 表示审核通过，不会自动上架。
+  成功返回更新后的商品资料；状态不允许时返回 409，参数不合法时返回 400。
+PUT /api/admin/products/{id}
+PATCH /api/admin/products/{id}/publication
+DELETE /api/admin/products/{id}
+  对农户所属商品统一返回 403；对平台商品保留原有业务规则。
+GET /api/farmer/products
+  农户读取自己的商品和 reviewNote。
+
+七、验证与边界
+
+前端：npm run build 已通过；存在项目原有的大体积打包提示，不影响本次构建成功。
+后端：最终完整执行 Maven 测试，79 项全部通过，0 失败、0 错误、0 跳过；使用独立 H2 数据库。
+浏览器：头像昵称对齐、商品来源操作区分、只读详情、取消 / 空白 / 超长原因拦截、
+原因回显、不自动上架、平台编辑、农户原因展示、手机布局、旧接口提示均通过，无运行时错误。
+浏览器交互使用模拟接口，没有用真实商品执行驳回或变更真实农户身份。
+真实 MySQL 联调的剩余步骤是上述结构升级和新版后端重启，不能把 H2 测试当作已完成启用。
+
+八、备份与后续论文使用
+
+改动前主要文件备份在：
+.backups\product-review-permissions-2026-11-03T13-24-38-946Z
+当前备份位置同时记在 .backups/current-product-review-backup.txt。
+
+论文可描述：基于商品归属的操作权限、前后端双重校验、审核与上架分离、
+驳回原因持久化、农户修改后的重新审核、事务与并发锁配合、只读商品详情和状态反馈。
+没有实现商品历次审核完整留痕、审核消息推送或真实支付，不应把这些写成已完成功能。

@@ -1,0 +1,69 @@
+/* 农户与管理员共用的评论样式：封面放在商品名左侧，星级沿用禾风集主题色。 */
+.farmer-comments-card { --el-color-primary: #315e40; }
+/* 管理员页独立加载，不依赖农户页 CSS 先被访问。 */
+.admin-shell .farmer-comments-card .farmer-product-cell { display: flex; align-items: center; gap: 12px; }
+.admin-shell .farmer-comments-card .farmer-product-cell .el-image { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 4px; }
+.admin-shell .farmer-comments-card .farmer-product-cell > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.admin-shell .farmer-comments-card .farmer-product-cell strong { color: #4d6249; font-size: 12px; font-weight: 500; }
+.admin-shell .farmer-comments-card .farmer-product-cell small, .admin-shell .farmer-comments-card .farmer-table-sub { color: #a1ab97; font-size: 10px; }
+.admin-shell .farmer-comments-card .farmer-no-reply { color: #a1ab97; }
+.farmer-comment-product {
+  width: 100%; padding: 0; border: 0; background: transparent;
+  text-align: left; font: inherit; cursor: pointer;
+}
+.farmer-comment-product:hover strong { color: #315e40; text-decoration: underline; text-underline-offset: 3px; }
+.farmer-comment-product:focus-visible { outline: 2px solid #49734d; outline-offset: 4px; border-radius: 4px; }
+.farmer-comment-product strong { white-space: normal; overflow-wrap: anywhere; }
+.farmer-comment-image-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: #6f8961; background: #edf2e7; font-size: 22px; }
+.farmer-comment-preview {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
+}
+.farmer-comment-photo-count { display: block; margin-top: 4px; color: #638358; font-size: 10px; }
+.farmer-comment-rating .el-rate { --el-rate-fill-color: #49734d; --el-rate-disabled-void-color: #dce4d5; --el-rate-icon-size: 18px; }
+.farmer-comment-rating small { display: block; color: #6c815e; font-size: 11px; }
+
+/* 抽屉挂载到 body，复用商品编辑抽屉的品牌色、固定页脚和独立滚动结构。 */
+.farmer-comment-drawer.el-drawer { background: #fffefa; }
+.farmer-comment-drawer-heading small { color: #8e9b81; font-size: 10px; letter-spacing: 2px; }
+.farmer-comment-drawer-heading h2 { margin: 7px 0 0; color: #315e40; font-size: 22px; font-weight: 500; }
+.farmer-comment-drawer .el-rate { --el-rate-fill-color: #49734d; --el-rate-disabled-void-color: #dce4d5; }
+.farmer-comment-detail-product { display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid #e7ecdf; border-radius: 8px; background: #f6f8f0; }
+.farmer-comment-detail-product .el-image { flex: 0 0 76px; width: 76px; height: 76px; border-radius: 6px; }
+.farmer-comment-detail-product > div { min-width: 0; }
+.farmer-comment-detail-product small { color: #929e86; font-size: 11px; }
+.farmer-comment-detail-product h3 { margin: 7px 0 0; color: #3c563d; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.farmer-comment-detail-section { padding-top: 24px; }
+.farmer-comment-detail-section > h3 { margin: 0 0 14px; color: #45633e; font-size: 15px; font-weight: 500; }
+.farmer-comment-overall { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; padding: 16px; border-radius: 6px; background: #f0f5e9; color: #58794b; font-size: 13px; }
+.farmer-comment-overall .el-rate { --el-rate-icon-size: 23px; }
+.farmer-comment-overall strong { margin-left: auto; font-size: 25px; font-weight: 500; }
+.farmer-comment-overall strong small { font-size: 12px; font-weight: 400; }
+.farmer-comment-dimension { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #edf0e7; color: #65775c; font-size: 12px; }
+.farmer-comment-dimension > span:first-child { min-width: 72px; }
+.farmer-comment-dimension .el-rate { --el-rate-icon-size: 20px; }
+.farmer-comment-dimension b { margin-left: auto; color: #597a4d; font-size: 12px; font-weight: 400; }
+.farmer-comment-muted { color: #a1ab97; }
+.farmer-comment-detail-hint { margin: 10px 0 0; color: #97a18d; font-size: 11px; line-height: 1.7; }
+.farmer-comment-author { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; }
+.farmer-comment-author strong { color: #647b57; font-weight: 500; overflow-wrap: anywhere; }
+.farmer-comment-author time { color: #a1ab97; font-size: 11px; }
+.farmer-comment-detail-content { margin: 12px 0 0; color: #52664c; font-size: 13px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.farmer-comment-detail-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.farmer-comment-detail-photos .el-image { width: 100%; aspect-ratio: 1; border: 1px solid #e7ecdf; border-radius: 6px; cursor: zoom-in; }
+.farmer-comment-saved-reply { margin-bottom: 16px; padding: 14px 16px; border-left: 3px solid #9db593; background: #f3f6ed; }
+.farmer-comment-saved-reply p { margin: 0 0 8px; color: #5c7350; font-size: 12px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.farmer-comment-saved-reply time { color: #98a18e; font-size: 10px; }
+.farmer-comment-reply-section .el-form-item { margin-bottom: 12px; }
+.farmer-comment-drawer .el-drawer__footer { background: #fffefa; }
+@media (max-width: 640px) {
+  .farmer-comment-drawer.el-drawer { border-radius: 0; }
+  .farmer-comment-drawer .el-drawer__header { padding: 22px 20px 18px; }
+  .farmer-comment-drawer .el-drawer__body { padding: 20px; }
+  .farmer-comment-drawer .el-drawer__footer { padding: 16px 20px; }
+  .farmer-comment-detail-product { gap: 12px; padding: 12px; }
+  .farmer-comment-detail-product .el-image { flex-basis: 60px; width: 60px; height: 60px; }
+  .farmer-comment-detail-product h3 { font-size: 14px; }
+  .farmer-comment-overall { padding: 12px; gap: 8px; }
+  .farmer-comment-overall .el-rate { --el-rate-icon-size: 20px; }
+}

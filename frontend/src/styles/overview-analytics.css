@@ -1,0 +1,70 @@
+/* 两种工作台共用数据看板，样式局限于此组件，不影响其他业务页面。 */
+.overview-analytics { --analytics-green: #315e40; --analytics-muted: #8b9882; margin: 24px 0; color: #334c37; }
+.analytics-section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; }
+.analytics-section-head h2 { margin: 0; color: #31523b; font-size: 17px; font-weight: 600; }
+.analytics-section-head h2 span { display: inline-block; margin-left: 8px; padding: 4px 7px; border-radius: 4px; background: #e9efe2; color: #718661; font-size: 10px; font-weight: 400; vertical-align: middle; }
+.analytics-section-head p { margin: 7px 0 0; color: var(--analytics-muted); font-size: 11px; }
+.analytics-controls, .analytics-range { display: flex; align-items: center; }
+.analytics-controls { flex-shrink: 0; gap: 10px; }
+.analytics-range { gap: 3px; padding: 3px; border: 1px solid #dfe5d7; border-radius: 6px; background: #fbfcf8; }
+.overview-analytics button { font: inherit; cursor: pointer; }
+.analytics-range button { padding: 7px 12px; border: 0; border-radius: 4px; background: transparent; color: #7e8f74; font-size: 11px; }
+.analytics-range button[aria-pressed="true"] { background: #315e40; color: #fff; }
+.analytics-range button:not([aria-pressed="true"]):hover { background: #eaf0e1; color: #315e40; }
+.analytics-refresh { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border: 1px solid #dfe5d7; border-radius: 5px; background: #fffefa; color: #658055; font-size: 11px; }
+.analytics-refresh:hover { border-color: #9db29b; background: #f0f5eb; }
+.analytics-refresh svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.overview-analytics button:focus-visible, .analytics-sales-plot:focus-visible { outline: 2px solid #9db29b; outline-offset: 3px; }
+.overview-analytics button:disabled { cursor: default; opacity: .55; }
+.analytics-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+.analytics-card { min-width: 0; padding: 22px 23px 16px; border: 1px solid #e1e6da; border-radius: 8px; background: #fffefa; }
+.analytics-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.analytics-card-head h3 { margin: 0; color: #37543c; font-size: 15px; font-weight: 600; }
+.analytics-card-head h3 span { margin-left: 4px; color: #98a98a; font-size: 10px; font-weight: 500; letter-spacing: 1px; }
+.analytics-card-head p { margin: 7px 0 0; color: var(--analytics-muted); font-size: 10px; line-height: 1.65; }
+.analytics-unit { flex: 0 0 auto; margin-top: 1px; color: #9aa78f; font-size: 10px; }
+.analytics-period { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 3px 0 18px; }
+.analytics-period > div > span { color: #849479; font-size: 10px; }
+.analytics-period strong { display: block; margin-top: 6px; color: #315e40; font-size: 27px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.analytics-period p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; color: #8b9882; font-size: 10px; }
+.analytics-period b { color: #57744b; font-weight: 500; }
+.analytics-period i { width: 1px; height: 11px; margin: 0 5px; background: #dce3d2; }
+.analytics-sales-plot { position: relative; min-width: 0; border-radius: 3px; }
+.analytics-sales-plot > svg, .analytics-bar-plot > svg { display: block; width: 100%; overflow: visible; font-family: inherit; }
+.analytics-sales-plot > svg { touch-action: pan-y; }
+.analytics-axis-label { fill: #8d9a83; font-family: inherit; font-size: 10px; }
+.analytics-gridline { stroke: #e8eddf; stroke-width: 1; stroke-dasharray: 3 4; }
+.analytics-empty-text { fill: #9eaa94; font-family: inherit; font-size: 12px; }
+.analytics-tooltip { position: absolute; z-index: 1; top: 19px; width: 180px; padding: 11px 13px; border: 1px solid #dce5d2; border-radius: 6px; background: #fffffff5; box-shadow: 0 5px 16px #284d3712; pointer-events: none; }
+.analytics-tooltip > span { color: #8b9882; font-size: 10px; }
+.analytics-tooltip strong { display: block; margin-top: 6px; color: #315e40; font-size: 18px; font-weight: 500; }
+.analytics-tooltip small { display: block; margin-top: 7px; color: #7e8f74; font-size: 10px; }
+.analytics-chart-footnote { margin: 10px 0 0; color: #a0aa96; font-size: 10px; line-height: 1.7; }
+.analytics-status-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 15px; min-height: 281px; }
+.analytics-donut { display: block; flex: 0 0 180px; width: 180px; max-width: 100%; font-family: inherit; }
+.analytics-donut-total { fill: #315e40; font-family: inherit; font-size: 29px; font-weight: 500; }
+.analytics-status-legend { display: flex; flex: 1 0 140px; flex-direction: column; gap: 15px; margin: 0; padding: 8px 0; list-style: none; }
+.analytics-status-legend li { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #76876c; font-size: 11px; }
+.analytics-status-legend li > span { display: flex; align-items: center; gap: 8px; }
+.analytics-status-legend i { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; }
+.analytics-status-legend b { color: #4b6843; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.analytics-status-legend .is-zero { color: #adb5a5; }
+.analytics-status-legend .is-zero b { color: #a3ad9a; }
+.analytics-bar-name { fill: #718168; font-family: inherit; font-size: 11px; }
+.analytics-bar-value { fill: #58714e; font-family: inherit; font-size: 11px; }
+.analytics-bar-row:focus-visible { outline: none; }
+.analytics-bar-row:hover rect, .analytics-bar-row:focus-visible rect { fill: #51794d; }
+.analytics-bar-row:focus-visible text { fill: #244733; font-weight: 600; }
+.analytics-chart-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; min-height: 275px; color: #a0aa96; font-size: 11px; text-align: center; }
+.analytics-chart-empty strong { color: #839575; font-size: 13px; font-weight: 400; }
+.analytics-method { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-top: 12px; color: #9da792; font-size: 10px; line-height: 1.8; }
+.analytics-method p { margin: 0; max-width: 900px; }
+.analytics-method > span { flex-shrink: 0; }
+.analytics-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 300px; border: 1px solid #e1e6da; border-radius: 8px; background: #fffefa; color: #839575; font-size: 12px; }
+.analytics-loading-dot { width: 8px; height: 8px; border-radius: 50%; background: #8fa77a; }
+.analytics-error { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 120px; padding: 24px; border: 1px solid #e9d8c9; border-radius: 8px; background: #fffaf4; }
+.analytics-error strong { color: #9c7157; font-size: 13px; font-weight: 500; }
+.analytics-error p { margin: 8px 0 0; color: #b2927d; font-size: 11px; }
+.analytics-error button { flex-shrink: 0; padding: 8px 11px; border: 1px solid #d9dfd0; border-radius: 5px; background: #fffefa; color: #547348; font-size: 11px; }
+@media (max-width: 1150px) { .analytics-grid { grid-template-columns: minmax(0, 1fr); } .analytics-status-body { min-height: 230px; gap: 30px; } .analytics-status-legend { flex: 0 1 300px; } .analytics-method { flex-direction: column; gap: 3px; } }
+@media (max-width: 600px) { .overview-analytics { margin: 23px 0; } .analytics-section-head { align-items: flex-start; flex-wrap: wrap; gap: 12px; } .analytics-section-head h2 { font-size: 16px; } .analytics-controls { width: 100%; justify-content: space-between; } .analytics-card { padding: 20px 15px 14px; } .analytics-card-head { gap: 8px; } .analytics-period { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 12px; } .analytics-period strong { font-size: 25px; } .analytics-status-body { gap: 0; } .analytics-donut { flex-basis: 175px; width: 175px; } .analytics-status-legend { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 18px; padding-top: 6px; } .analytics-error { align-items: flex-start; padding: 20px; } .analytics-method > span { white-space: normal; } }

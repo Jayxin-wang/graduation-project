@@ -1,0 +1,175 @@
+禾风集 · 模拟支付与订单功能说明
+更新日期：2026 年 11 月 7 日
+
+一、现在实现到什么程度
+
+购物袋结算、生成订单、模拟付款、发货、确认收货、修改订单收货信息、取消并模拟退款、个人订单删除、已处理售后详情均已连接后端数据库。这里的支付、退款及物流仍用于毕业设计演示，不接入支付机构，也不会实际扣款或配送。
+
+“查看物流”“申请售后”“再来一单”“去评价”目前按页面设计要求预留按钮，不发送请求。订单详情中的物流单号可以正常展示管理员或农户填写的内容。
+
+二、买家操作流程
+
+1. 登录，把商品加入购物袋并勾选需要结算的商品。未勾选的商品继续保留。
+2. 点击“继续结算”，读取默认地址或填写收货人、手机号和地址。
+3. 提交生成待付款订单。价格和金额由服务器计算，所选商品移出购物袋。
+4. 点击“确认模拟支付”，订单进入待发货。关闭收银台后仍可从个人中心的待付款分类继续付款。
+5. 发货前可以“修改地址”；保存会同步主订单和农户看到的订单明细，不修改地址簿。
+6. 待发货时可“取消订单并申请退款”。当前演示规则为整单未发货即立即完成模拟全额退款，库存同步恢复。已发货或部分发货不支持该按钮。
+7. 发货后可以查看订单详情中的物流单号，并确认已发货商品收货。整单全部收货后显示在“待评价”中。
+8. 已收货、已取消、已退款的订单可以从个人列表删除。删除标记写入数据库，刷新后不会再出现；农户与平台保留履约记录，销量统计不被买家删除动作影响。
+9. 已取消和已退款订单统一在“退款/售后”中展示，可查看售后详情，包含取消或退款状态、金额、处理时间与说明。
+
+三、个人中心六个分类
+
+全部订单：当前用户尚未删除的所有订单。
+待付款：后台状态 UNPAID；可修改地址、取消、模拟支付。
+待发货：后台状态 PAID；尚有未发货商品的混合订单也会列入该分类。只有整单未发货才可改地址或取消退款。
+待收货：后台状态 SHIPPED，或者存在已发货明细的混合订单；可查看详情并确认收货。
+待评价：后台状态 COMPLETED，代表已收货，评价功能尚未接入。
+退款/售后：合并后台状态 CANCELLED 与 REFUNDED。
+
+已取消表示付款前取消，不存在退款金额；已退款表示付款后、发货前取消，并已完成模拟退款。
+部分发货订单可能同时出现在待发货与待收货中，这样不会遗漏仍需处理的商品。确认收货只处理已发货明细，不会把未发货商品一起完成。
+旧链接 status=completed、status=cancelled 仍能打开对应的新分类。
+
+四、谁来发货
+
+买家端不再提供“模拟发货”按钮，旧的买家发货接口也已移除。
+农户商品：认证农户进入 /farmer 的订单管理，填写属于自己的待发货商品的物流单号。
+平台商品：管理员进入 /admin 的“平台订单”，选择待发货订单，点击“填写物流并发货”。
+混合订单按商品归属分别处理。管理员平台发货接口只处理平台自营明细，农户接口只处理当前农户自己的明细。
+当前支持4至50位字母、数字或连字符组成的平台物流单号，例如 SF202611040001。
+
+多农户订单的拆分与合并规则（2026年11月7日）：
+1. 买家仍只生成一笔总订单 shop_orders；订单明细 shop_order_items 按 farmer_id 记录商品归属，不额外复制主订单。
+2. 农户工作台按“主订单 + 当前农户”显示子订单。同一农户在这笔订单中的多个待发货商品，可以一次填写一个物流单号并合并发货。
+3. 不同农户各自看到自己的商品、买家和收货信息，只能为自己的商品发货，不能使用其他农户的物流单号代发。
+4. 如果同一农户的商品不能装入同一包裹，可以先对一部分商品逐件发货；其余仍为待发货，后续可以再填另一物流单号。合并发货只处理当前仍待发货的明细，不覆盖已经发出的包裹。
+5. 买家订单详情按商家分组展示；每个商家的物流再按物流单号分组，所以一个总订单可以有多个农户和多张物流单。
+6. 买家确认收货只会完成已发货的商品明细，不会把其他商家仍待发货的商品提前完成。
+
+农户接口：GET /api/farmer/orders/groups 按主订单聚合当前农户的商品；PATCH /api/farmer/orders/{orderId}/shipment-group 提交物流单号并合并发出当前农户仍待发货的商品。旧的逐商品发货接口仍保留，方便拆包发货和旧客户端兼容。
+
+五、库存与并发控制
+
+农户商品在创建订单时预留库存，取消待付款订单或退款待发货订单均会恢复库存。重复取消不会重复恢复。
+付款、地址修改、取消、发货、收货共用订单行锁；若一边发货一边改地址，服务器依据加锁后的状态决定是否允许，不只依赖页面按钮。
+商品按固定编号顺序加锁，降低并发抢购时超卖和相互等待的风险。
+服务器校验登录身份、订单归属、当前用户编号、商品状态、数量与地址格式，不能修改别人的订单。
+
+六、数据库保存方式
+
+shop_orders：买家、订单总额、收货人、收货电话、地址、汇总状态、创建时间和更新时间。
+shop_order_items：商品名称与成交价快照、数量、农户归属、明细状态、收货信息、物流单号和发货时间。
+订单状态和地址复用原有字段；新增的 order_interventions 表用于保存管理员售后介入记录，无需重新初始化或清空 MySQL。
+个人删除订单使用主表状态 DELETED_COMPLETED / DELETED_CANCELLED / DELETED_REFUNDED 作为持久化隐藏标记。个人列表和详情接口会过滤这些记录，明细保留给商家查看及统计。账号注销仍按原有流程清理个人订单资料。
+当前取消/退款详情根据已保存的状态、总额和更新时间返回处理结果。平台介入记录另存 order_interventions；退货审批、部分退款等流程尚未接入。
+
+七、主要代码文件
+
+frontend/src/views/UserCenter.vue：订单入口、六个分类和旧链接兼容。
+frontend/src/components/AccountOrders.vue：列表、详情抽屉、地址表单、取消退款、删除和售后详情。
+frontend/src/views/Farmer.vue：农户订单按主订单与本店商品分组，确认合并发货的商品件数并提交物流单号。
+frontend/src/api/farmer.js：调用农户订单分组查询和合并发货接口。
+frontend/src/styles/farmer.css：农户端商品清单、多个包裹及窄屏订单表样式。
+frontend/src/components/AdminOrders.vue：平台订单列表与管理员发货。
+frontend/src/components/CheckoutDialog.vue：提交订单及模拟收银台。
+frontend/src/api/orders.js：买家订单接口。
+frontend/src/api/admin.js：平台订单查询与发货接口。
+frontend/src/stores/checkout.js：结算窗口和订单刷新通知。
+frontend/src/styles/orders.css：订单品牌样式、独立空状态和手机布局。
+backend/src/main/java/com/hefengji/farmer/ShopOrderController.java：买家订单接口和参数校验。
+backend/src/main/java/com/hefengji/farmer/AdminOrderController.java：受管理员权限保护的平台订单接口。
+backend/src/main/java/com/hefengji/farmer/FarmerController.java：农户订单分组和合并发货接口。
+backend/src/main/java/com/hefengji/farmer/FarmerService.java：按农户隔离订单、组装物流票据并维护子订单状态。
+backend/src/main/java/com/hefengji/farmer/ShopOrderService.java：锁定主订单和明细，将同一农户待发商品写入同一票物流。
+backend/src/main/java/com/hefengji/farmer/OrderDtos.java：买家端按商家返回商品和物流分组。
+backend/src/main/java/com/hefengji/farmer/FarmerDtos.java：农户子订单、商品和包裹响应结构。
+backend/src/main/java/com/hefengji/farmer/ShopOrderService.java：状态流转、库存、地址同步、订单隐藏和售后结果。
+backend/src/main/java/com/hefengji/farmer/OrderDtos.java：接口请求和响应字段。
+backend/src/main/java/com/hefengji/farmer/ShopOrderRepository.java：按买家、分类或平台商品查询订单。
+backend/src/test/java/com/hefengji/farmer/MockOrderIntegrationTest.java：独立 H2 测试环境验证交易和权限，不操作你的 MySQL 数据。
+
+八、空订单图标为什么会坏
+
+订单区域拆为 AccountOrders 子组件后，UserCenter 中的 scoped 样式不会直接应用到子组件内部。原来的空状态仍使用父页面样式名，导致 SVG 没有固定尺寸。
+现在使用 order-empty-state / order-empty-icon / order-empty-link 独立样式，图标固定为44×44像素，圆形背景88×88像素。六个分类共用，避免空订单再次撑大页面。
+
+九、启动与查看
+
+项目根目录：D:\Develop\temp\毕业设计
+前端：powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Frontend.ps1
+后端：powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1
+后端代码修改后加载新版：powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+浏览器：http://127.0.0.1:5173/#/account?tab=orders
+
+十、备份
+
+修改前备份目录由 .backups/current-order-status-repair-backup.txt 记录。主要改动处保留中文注释，可以结合本说明阅读。
+
+十一、本次验证（2026年11月4日）
+
+前端 npm run build 通过。
+后端 Maven 全量101项测试通过，其中16项模拟订单集成测试在独立H2数据库运行。
+浏览器自动检查全部订单、待付款、待发货、待收货、待评价、退款/售后六个分类，在1440、390、320像素宽度下验证空状态图标、无横向溢出、状态按钮、地址校验、模拟退款、收货、删除、售后详情和旧链接兼容。浏览器交互使用模拟接口，不改动实际MySQL中的订单。
+实际运行检查：前端HTTP 200，后端健康检查通过，Vite代理正常，商品接口从MySQL读取17件公开商品，MySQL84服务正在运行。后端已重启加载新版。
+验证日志和截图保存在 .backups/order-status-verification-20261104。
+
+
+十二、管理员订单来源筛选与售后介入
+
+管理员后台“平台订单”现在分为“官方订单”和“农户订单”两个来源筛选。
+官方订单只展示订单明细中 farmer_id 为空的自营商品，管理员可以查看商品图片、买家收货信息、数量、金额和状态，并填写物流单号发货。
+农户订单只展示 farmer_id 不为空的农户商品。管理员只能查看状态、商品图片、买家信息、物流信息和农户编号，不替农户发货。
+一个订单同时购买官方商品和农户商品时，会在两个来源中分别显示对应商品和对应金额，不会把另一方的商品混在当前列表里。
+
+农户订单可使用“介入售后”。管理员必须填写1至500字原因，系统保存订单编号、管理员编号、管理员名称、介入原因、创建时间和“已登记介入”状态到 MySQL 的 order_interventions 表。重复介入同一订单会被拒绝，原记录不能被覆盖。
+买家打开个人中心订单详情时，农户本人打开农户订单时，管理员打开后台订单时，都能看到相同的介入原因。介入记录只是平台监督和协调留痕，不自动退款、不改变订单状态、不代替农户发货。
+
+十三、订单数量角标
+
+个人中心顶部的待付款、待发货、待收货、待评价、退款/售后五个图标会从 /api/orders/counts 读取当前账号的数据库统计。数量大于0显示红色角标，数量为0自动隐藏。
+订单支付、发货、收货、取消退款、删除或跨标签页变化后会刷新角标；服务端会按明细状态处理混合订单，并过滤用户已删除的订单。
+
+十四、数据库升级与本次实现文件
+
+本次新增 order_interventions 表，原有 shop_orders 和 shop_order_items 数据不删除。当前应用账号只有业务读写权限，不能自行执行 CREATE TABLE。
+
+在项目根目录 D:\Develop\temp\毕业设计 执行：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-OrderInterventions.ps1
+按提示输入安装 MySQL 时设置的 root 密码。它不是商城管理员密码。密码只传给本机 mysql 子进程，不写入项目文件。
+升级只执行 backend/database/order-intervention-upgrade.sql，使用 CREATE TABLE IF NOT EXISTS，不重建、清空或修改原有订单。成功后刷新管理员后台即可启用，不需要重启应用。
+只检查而不修改：在上述命令最后加 -CheckOnly。结果 READY 表示已启用，NEEDS_UPGRADE 表示尚未建表。
+
+未建新表时的兼容处理：
+1. 官方/农户筛选、商品图片、发货、个人订单和数量角标均可正常使用。
+2. 农户订单页显示升级提示，暂时禁用新的“介入售后”提交；不会把尚未保存的内容误报为成功。
+3. 后端仍会拦截绕过页面的直接提交，返回503和明确升级信息。
+4. 表创建完成后，查询自动识别，新介入记录写入 MySQL。
+
+相关新增文件：
+frontend/src/composables/useOrderCounts.js：订单数量查询、身份切换清理、防止过期请求覆盖、跨标签页及可见页面刷新。
+frontend/src/components/OrderInterventionRecords.vue：管理员、买家、相关农户共用的介入记录展示组件。
+backend/src/main/java/com/hefengji/farmer/OrderInterventionRepository.java：使用 JdbcTemplate 查询/插入/删除售后记录，检查独立表是否已准备好。
+backend/src/main/java/com/hefengji/farmer/OrderInterventionStorage.java：介入审计业务封装，禁止重复覆盖原有原因。
+backend/database/order-intervention-upgrade.sql：仅新增售后介入表的 MySQL 增量脚本。
+scripts/Enable-OrderInterventions.ps1：只读检查或通过本机安全输入root密码执行升级。
+backend/src/test/resources/order-intervention-schema.sql：测试专用H2审计表初始化，不连接实际MySQL。
+
+十五、本次验证与当前运行状态（2026年11月7日）
+
+前端生产构建通过，后端全量110项测试通过，其中24项订单集成测试覆盖来源筛选、混合订单分摊、地址、退款、删除、数量统计、账号隔离、介入原因校验、数据库留痕和缺表兼容；新增测试验证同一农户多商品合并发货、不同农户互相隔离及买家端物流分组。
+新增浏览器检查覆盖1440、390、320像素宽度的官方/农户切换、商品图、介入原因必填、记录查看、五个红色角标、0隐藏、99+展示、更新失败重试及切换账号后的旧响应拦截。
+真实本机验证：前端生产构建通过；后端、前端和 MySQL84 服务均在本机运行，后端健康检查返回 application=he-feng-ji、status=ok，前端页面及订单 / 农户样式资源均返回 HTTP 200。农户订单接口未登录时返回预期的 401。尚未用真实买家和农户账号完成一次人工浏览器下单、发货演练。
+当前仍待完成：实际MySQL的 order_interventions 表尚未建立，需要在本机终端通过上面的升级命令输入root密码。其余改动已经可用。
+代码修改前备份见 .backups/current-admin-order-backup.txt；本次测试日志、页面截图及浏览器检查脚本见 .backups/admin-order-verification-20261104。
+
+【2026-11-07 更新：按商品勾选确认收货】
+入口：个人中心 → 我的订单 → 确认收货。
+点击后打开商品选择窗口，按商家分组显示商品。默认不勾选，只有SHIPPED（已发货、待收货）商品可以选择；未付款、待发货、已收货、取消、退款商品置灰禁选。
+“全选待收货商品”只选择当前可以收货的明细。点击确认后只更新勾选的商品，未勾选的已发货商品继续待收货，未发货商品继续待发货。
+前端文件：frontend/src/components/OrderReceiptDialog.vue。窗口打开时重新查询最新订单，避免使用列表中的过期状态；切换账号或关闭窗口后忽略旧请求结果。
+API仍为POST /api/orders/{id}/receipt，请求体现在必须包含expectedUserId和itemIds数组。itemIds是订单明细shop_order_items.id，不是商品目录编号productId。例如：{expectedUserId: 1, itemIds: [12, 15]}。
+后端OrderDtos.ReceiptRequest验证数组非空，ShopOrderService.receive对主订单和明细加锁，验证所选编号属于当前买家的当前订单、没有重复、状态已发货。全部校验通过才更新，非法组合不会导致部分商品提前收货。重复提交已完成的相同明细保持幂等，不会顺带收货其他商品。
+确认成功后重新计算整单状态和订单角标；只有本次收货后的商品可进入评价流程。
+本次沿用现有item_status和订单明细字段，不需要新增表、数据库结构升级或MySQL root密码。

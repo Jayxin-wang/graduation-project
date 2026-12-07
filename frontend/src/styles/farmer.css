@@ -1,0 +1,92 @@
+/* 农户工作台沿用禾风集的绿色系，但用更清晰的表格和状态色突出经营信息。 */
+.farmer-page {
+  --farmer-green: #315e40;
+  --farmer-light: #eaf0e1;
+  --farmer-text: #304433;
+  /* ?????????????????????????? */
+  --el-color-primary: var(--farmer-green);
+  --el-color-primary-light-3: #6c8e70;
+  --el-color-primary-light-5: #9db29b;
+  --el-color-primary-light-7: #d3dfcc;
+  --el-color-primary-light-8: #e3ebdc;
+  --el-color-primary-light-9: #f0f5eb;
+  --el-color-primary-dark-2: #244733;
+  min-height: 100vh; background: #f5f6f1; color: var(--farmer-text); font-size: 13px;
+}
+.farmer-sidebar { position: fixed; z-index: 10; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 228px; padding: 32px 20px 22px; border-right: 1px solid #e4e9dd; background: #fdfdf9; }
+.farmer-brand { display: flex; align-items: center; gap: 12px; margin: 2px 13px 48px; color: var(--farmer-green); }
+.farmer-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #aec09e; border-radius: 50%; font-size: 20px; }
+.farmer-brand > span:last-child { display: flex; flex-direction: column; gap: 6px; font-size: 23px; font-weight: 700; letter-spacing: 2px; }.farmer-brand small { color: #96a48b; font-size: 9px; font-weight: 400; letter-spacing: 2px; }
+.farmer-nav-label { display: flex; justify-content: space-between; margin: 0 15px 17px; color: #a1aa96; font-size: 10px; }.farmer-nav-label span { font-size: 8px; letter-spacing: 1px; }
+.farmer-nav { display: flex; flex-direction: column; gap: 7px; }.farmer-nav a { display: flex; align-items: center; gap: 13px; min-height: 47px; padding: 12px 15px; border-radius: 7px; color: #7d8b78; }.farmer-nav a:hover, .farmer-nav a.active { color: var(--farmer-green); background: var(--farmer-light); }.farmer-nav a.active { font-weight: 600; }.farmer-nav svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }.farmer-nav i { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: #6a8950; }
+.farmer-sidebar-bottom { margin-top: auto; padding: 25px 13px 0; border-top: 1px solid #e7eadf; }.farmer-sidebar-bottom p { margin: 0 0 20px; color: #a4ad99; font-size: 10px; line-height: 1.8; }.farmer-sidebar-bottom a { display: flex; justify-content: space-between; color: #7a8b6c; font-size: 11px; }
+.farmer-main { min-height: 100vh; margin-left: 228px; }.farmer-topbar { display: flex; align-items: center; justify-content: space-between; min-height: 80px; padding: 14px 38px; border-bottom: 1px solid #e4e9dd; background: #fdfdf9; }.farmer-breadcrumb { display: flex; gap: 14px; color: #9ba58f; font-size: 11px; }.farmer-breadcrumb strong { color: #566c4e; font-weight: 500; }.farmer-top-actions { display: flex; align-items: center; gap: 11px; }.farmer-top-actions > a { margin-right: 13px; color: #839277; font-size: 11px; }/* 右侧账户由 AccountMenu 管理排版和交互，避免把整个账户容器强制改成纵向。 */
+.farmer-workspace { max-width: 1550px; margin: 0 auto; padding: 34px 38px 28px; }.farmer-page-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 27px; }.farmer-page-title p { margin: 0 0 9px; color: #a0a993; font-size: 9px; letter-spacing: 2.5px; }.farmer-page-title h1 { margin: 0; color: #2e4934; font-size: 26px; font-weight: 600; letter-spacing: 1px; }.farmer-page-title > span { color: #9ca68e; font-size: 10px; }.farmer-error { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 17px; padding: 12px 15px; border: 1px solid #edd5c7; color: #a26450; background: #fff8f3; font-size: 11px; }
+
+/* 紧凑经营提示：浅色背景、简短问候和商品入口，把主要空间留给数据。 */
+.farmer-welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 20px; border: 1px solid #e0e7d9; border-radius: 6px; background: #f8faf4; }
+.farmer-welcome-copy { min-width: 0; }
+.farmer-welcome h2 { margin: 0; color: #4b6542; font-size: 14px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.farmer-welcome p { margin: 4px 0 0; color: #91a086; font-size: 11px; line-height: 1.7; }
+.farmer-welcome .el-button { flex-shrink: 0; gap: 8px; margin: 0; padding: 9px 13px; border: 1px solid #d5e0cc; border-radius: 5px; background: #fffefa; color: #57754b; font-size: 11px; }
+.farmer-welcome .el-button > span { gap: 8px; }
+.farmer-welcome .el-button:hover, .farmer-welcome .el-button:focus-visible { border-color: #9db29b; background: #eaf0e1; color: #315e40; }
+.farmer-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 15px 0; }.farmer-metrics article { position: relative; min-height: 128px; padding: 20px 21px; border: 1px solid #e1e6da; background: #fffefa; }.farmer-metrics article > span { color: #96a18c; font-size: 10px; }.farmer-metrics strong { display: block; margin-top: 15px; color: #315e40; font-size: 27px; font-weight: 500; }.farmer-metrics p { margin: 8px 0 0; color: #a4ac9b; font-size: 10px; }
+.farmer-card { border: 1px solid #e1e6da; background: #fffefa; }.farmer-card-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 22px 24px; border-bottom: 1px solid #edf0e7; }.farmer-card-head h2 { margin: 0 0 6px; color: #3c563d; font-size: 16px; font-weight: 600; }.farmer-card-head h2 span { margin-left: 5px; color: #a6af9d; font-size: 10px; font-weight: 400; }.farmer-card-head p { margin: 0; color: #9aa48f; font-size: 10px; }.farmer-card-head .el-button { font-size: 11px; }.farmer-card-head .el-button:not(.el-button--primary) { color: #6f8a61; }.farmer-list-card .el-table, .farmer-recent .el-table { --el-table-border-color: #edf0e7; --el-table-header-bg-color: #fafbf6; --el-table-row-hover-bg-color: #f7faf3; --el-table-text-color: #546752; --el-table-header-text-color: #9aa58f; }.farmer-list-card .el-table th, .farmer-list-card .el-table td, .farmer-recent .el-table th, .farmer-recent .el-table td { padding: 13px 10px; font-size: 11px; }.farmer-product-cell { display: flex; align-items: center; gap: 12px; }.farmer-product-cell .el-image { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 4px; background: #edf2e7; color: #8aa077; }.farmer-product-cell div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }.farmer-product-cell strong { overflow: hidden; color: #4d6249; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }.farmer-product-cell small, .farmer-table-sub { color: #a1ab97; font-size: 10px; }.farmer-list-card .el-table .cell { line-height: 1.6; }.farmer-no-reply { color: #b3b9aa; }.farmer-pagination { display: flex; justify-content: flex-end; padding: 19px 24px; border-top: 1px solid #edf0e7; }
+.farmer-profile-card { max-width: 1050px; }.farmer-form { max-width: 600px; padding: 28px 24px 32px; }.farmer-form :deep(.el-form-item__label) { color: #70806b; font-size: 11px; }.farmer-form :deep(.el-input__wrapper), .farmer-form :deep(.el-textarea__inner) { box-shadow: none; border: 1px solid #e0e6da; border-radius: 4px; }.farmer-form :deep(.el-input__wrapper.is-focus) { border-color: #86a276; box-shadow: 0 0 0 3px #86a27618; }.farmer-form .el-button { --el-button-bg-color: #315e40; --el-button-border-color: #315e40; --el-button-hover-bg-color: #426f4d; --el-button-hover-border-color: #426f4d; }.farmer-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.farmer-profile-form { max-width: 900px; }.farmer-profile-form .farmer-form-grid { gap: 4px 22px; }.farmer-profile-form .el-form-item { margin-bottom: 18px; }.farmer-profile-form :deep(.farmer-image-field) { max-width: 100%; }.farmer-profile-image-tip { margin: 8px 0 0; color: #8c9c80; font-size: 11px; line-height: 1.8; }.farmer-profile-actions { display: flex; align-items: center; gap: 16px; padding-top: 2px; }.farmer-profile-actions > span { color: #98a28e; font-size: 10px; }
+@media (max-width: 1050px) { .farmer-sidebar { width: 190px; padding-left: 12px; padding-right: 12px; }.farmer-main { margin-left: 190px; }.farmer-topbar, .farmer-workspace { padding-left: 25px; padding-right: 25px; }.farmer-metrics { gap: 10px; } }
+@media (max-width: 760px) { .farmer-sidebar { position: static; width: auto; padding: 15px; border-right: 0; border-bottom: 1px solid #e5e9dc; }.farmer-brand { margin: 0 0 15px; }.farmer-nav-label, .farmer-sidebar-bottom { display: none; }.farmer-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }.farmer-nav a { flex-direction: column; gap: 5px; min-height: 57px; padding: 9px 4px; font-size: 10px; text-align: center; }.farmer-nav i { display: none; }.farmer-main { margin-left: 0; }.farmer-topbar { min-height: 61px; padding: 10px 16px; }.farmer-top-actions > a { margin-right: 2px; font-size: 10px; }/* 手机端保留可点击的头像，经营名称由账户组件隐藏以节省空间。 */.farmer-workspace { padding: 23px 15px; }.farmer-page-title h1 { font-size: 22px; }.farmer-page-title > span { display: none; }.farmer-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.farmer-metrics article { min-height: 115px; padding: 17px 15px; }.farmer-metrics strong { font-size: 24px; }.farmer-card-head { padding: 18px 16px; }.farmer-list-card { overflow-x: auto; }.farmer-list-card .el-table { min-width: 800px; }.farmer-form-grid { grid-template-columns: 1fr; gap: 0; }.farmer-profile-card { overflow: hidden; }.farmer-form { padding-left: 16px; padding-right: 16px; } }
+
+/* 最近一次商品驳回原因由数据库返回，长文本换行，方便农户按意见修改。 */
+.farmer-review-note { margin: 7px 0 0; color: #b1765a; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* 商品文件选择提示独立于管理员样式，换行后仍保持清晰的格式和容量说明。 */
+.farmer-product-image-tip { width: 100%; margin: 8px 0 0; color: #8c9c80; font-size: 11px; line-height: 1.8; }
+/* Keep each farmer sub-order and its shipment details easy to scan. */
+.farmer-order-line { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; }
+.farmer-order-line strong { color: #4d6249; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.farmer-shipment-line { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; color: #315e40; font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
+.farmer-shipment-line + .farmer-shipment-line { margin-top: 5px; padding-top: 8px; border-top: 1px solid #edf0e7; }
+.farmer-list-card .farmer-order-line + .farmer-order-line { margin-top: 5px; padding-top: 8px; border-top: 1px solid #f0f2ec; }
+.farmer-list-card .el-table td .farmer-table-sub { display: block; margin-top: 3px; line-height: 1.6; }
+.farmer-list-card .el-table td .farmer-shipment-line .farmer-table-sub { color: #8b9984; font-weight: 400; }
+
+/* 农户订单沿用工作台表格排版；图片嵌入商品列，避免改变原有列结构。 */
+.farmer-orders-card { border: 1px solid #e1e6da; background: #fffefa; }
+.farmer-orders-card > .farmer-card-head { margin-bottom: 0; border-bottom: 1px solid #edf0e7; background: #fffefa; }
+.farmer-order-line { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 9px; min-height: 48px; padding: 5px 0; }
+.farmer-order-line + .farmer-order-line { margin-top: 4px; padding-top: 9px; border-top: 1px solid #f0f2ec; }
+.farmer-order-line > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.farmer-order-line > div strong { overflow-wrap: anywhere; white-space: normal; }
+.farmer-order-image { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 4px; background: #edf2e7; color: #8aa077; }
+.farmer-order-image svg { width: 21px; height: 21px; margin: 11px; }
+/* 发货操作沿用主题绿色；悬停、按下和禁用状态使用同一套绿色层级。 */
+.farmer-shipment-actions { --el-color-primary: var(--farmer-green); --el-color-primary-light-3: #6b8d72; --el-color-primary-light-5: #9fb5a0; --el-color-primary-dark-2: #244833; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.farmer-shipment-inputs { display: flex; flex: 0 1 150px; flex-direction: column; gap: 7px; min-width: 110px; }
+.farmer-shipment-input { min-width: 0; }
+.farmer-shipment-input .el-input { width: 100%; }
+.farmer-shipment-input .el-input__wrapper { box-shadow: 0 0 0 1px #dfe5d9 inset; }
+.farmer-shipment-input .shipment-item-button { min-width: 30px; margin-left: 5px; padding: 0 0 0 6px; border-left: 1px solid #dfe5d9; border-radius: 0; font-size: 11px; }
+.farmer-shipment-input .el-input__inner { min-width: 0; font-size: 11px; }
+.farmer-shipment-actions > .el-button { flex: 0 0 auto; margin-left: 0; white-space: nowrap; }
+
+
+/* 订单列内缩进统一由 .cell 控制，释放重复的单元格留白。 */
+.farmer-orders-card .farmer-orders-table th.el-table__cell,
+.farmer-orders-card .farmer-orders-table td.el-table__cell { padding: 12px 0; }
+.farmer-orders-table .cell { padding-left: 12px; padding-right: 12px; overflow-wrap: anywhere; }
+/* 为框内单件发货按钮预留宽度，同时收紧前列，将状态列向左移。 */
+.farmer-orders-card .farmer-shipment-actions { justify-content: flex-start; gap: 8px; }
+.farmer-orders-card .farmer-shipment-inputs { flex: 1 1 0; min-width: 0; }
+.farmer-orders-card .farmer-shipment-actions > .el-button { padding-left: 0; padding-right: 0; font-size: 11px; }
+
+
+@media (max-width: 760px) {
+  .farmer-list-card .el-table td,
+  .farmer-list-card .el-table th { padding-top: 11px; padding-bottom: 11px; }
+  .farmer-order-line strong { font-size: 11px; }
+}
+
+@media (max-width: 760px) { .farmer-welcome { gap: 12px; padding: 14px 16px; }.farmer-welcome h2 { font-size: 13px; }.farmer-welcome .el-button { padding: 8px 10px; } }
+@media (max-width: 760px) { .farmer-profile-actions { align-items: flex-start; flex-direction: column; gap: 8px; } }

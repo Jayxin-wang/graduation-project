@@ -1,0 +1,1207 @@
+【2026-11-03 农户身份放弃安全验证】
+主动放弃身份已改为“影响确认→当前密码和登录手机号验证码→后端验证后变更身份”。
+复用账号安全弹窗与验证码服务，新增 WITHDRAW_FARMER 独立用途，无需新增数据库字段。
+当前验证码为本地开发演示，不发送真实短信。详细交互、接口、文件职责及测试见《农户身份放弃安全验证说明.txt》。
+
+【2026-11-03 用户筛选与农户身份管理】
+后台用户列表增加全部用户/普通用户/农户筛选、头像前的农户标签、填写原因后驳回农户身份。
+认证农户可在设置→个人资料主动放弃身份。两种操作保存到数据库，恢复普通用户权限，下架自有商品，保留账号、申请、订单、收藏和购物袋。
+新增REVOKED（管理员撤销）与WITHDRAWN（本人放弃）状态，沿用现有字段，无需新增数据库表或字段。
+后端已重启并连接本机MySQL，真实用户筛选验证通过。详细入口、数据库变化、接口与代码文件作用见《用户筛选与农户身份管理说明.txt》。
+【2026-11-03 农户入驻多图更新】
+入驻申请中，身份及经营材料证明合并为一个上传区，基地实拍单独保留；两类图片每类最多8张，基地实拍至少1张。新增三个TEXT数据库字段，并提供 scripts/Enable-FarmerImages.ps1 一次升级与重启。详细步骤与文件作用见《农户入驻图片上传说明.txt》。本机已于2026年11月3日通过数据库结构READY检查，后端连接正常。
+
+【2026-11-02 收货地址更新】
+新增 AccountAddresses、address 后端模块及 user_addresses 表，支持本人地址新增、编辑、删除和默认地址。
+本机地址表已就绪，真实 MySQL 浏览器验证通过。省市区合并为一个 AddressRegionPicker 三级联动入口；其他旧数据库可使用升级脚本。
+表结构、请求流程、文件作用和论文参考说明详见“收货地址系统说明.txt”。后续阅读旧版说明时以此更新和新文档为准。
+
+【2026-11-02 个人资料接入更新】
+本机个人资料字段升级与后端重启已完成，并通过真实 MySQL 浏览器验证。其他旧数据库可执行 scripts/Upgrade-ProfileDatabase.ps1 -RestartBackend。
+昵称、性别、生日、地区和签名保存到 users，头像文件保存在 backend/data/avatars，数据库存地址。
+旧版浏览器资料只会在数据库从未保存新版资料时导入一次。详见“个人资料数据库接入说明.txt”。
+
+【2026-11-02 后台管理更新】
+本次新增 /admin 管理工作台、独立管理员认证、商品与首页文案数据库管理。
+登录弹窗已取消身份选择，统一账密登录后自动前往对应页面；管理员用户名为 wjx4532。
+后续新增文件和数据流详见文末“管理员后台扩展说明”及“管理员后台使用说明.txt”。
+
+﻿禾风集项目结构与代码说明（学习、维护与毕业论文参考）
+整理日期：2026年11月2日
+项目位置：D:\Develop\temp\毕业设计
+适用范围：本次目录整理后的实际项目。后续功能扩展后请同步更新。
+
+阅读导航
+一、项目现在做到了什么
+二、整理后的目录与分类理由
+三、哪些文件最重要、建议阅读顺序
+四、逐文件用途、修改入口与论文对应内容
+五、前端如何启动和显示页面
+六、真实账密登录的完整调用流程
+七、认证接口清单与交互约定
+八、数据库表与关系
+九、浏览器存储、服务器存储和工程文件的区别
+十、启动、构建和测试的方法
+十一、常见修改应该找哪个文件
+十二、验证方式与论文测试用例
+十三、论文可以如何组织与哪些内容尚未实现
+十四、旧位置与新位置对照
+十五、注释阅读、备份与常见误区
+
+================================================================
+一、项目现在做到了什么
+================================================================
+1. 项目采用前后端分离：Vue 3 + Vite + Vue Router + Element Plus + axios 是前端；
+   Java 17 + Spring Boot + Spring Security + Spring Data JPA 是后端；MySQL 8.4 存账号与登录凭证。
+2. 前端负责用户能看到的页面和交互；后端负责真实账号创建、密码校验、验证码规则、
+   登录状态与数据访问；MySQL 是后台服务，不会因为移动 Vue 文件就搬走数据库。
+3. 已对接后端：手机号注册、密码登录、开发验证码登录、密码找回、当前身份查询、退出。
+4. 前端已实现：商品展示、分类、关键词搜索、价格排序、收藏、购物袋、商品勾选与小计、
+   登录弹窗、协议弹窗、独立个人中心、头像预览、资料编辑、省市选择、滚动浮球。
+5. 收藏和购物袋必须先登录。游客可浏览搜索，点击相关入口会打开登录/注册弹窗。
+   退出后界面隐藏收藏与数量，不删除原来浏览器中的记录，重新登录后恢复。
+6. 当前边界务必分清：
+   - 商品与首页文案通过后台保存到 MySQL；本地数组只供断开后端时预览。目前没有实时库存和订单系统。
+   - 收藏和购物袋已保存到 MySQL，并以 `user_id + product_id` 隔离；普通退出不删除服务器数据，注销时由后端级联清理。
+   - 个人资料已接入后端 users 表；完成增量字段升级后可跨浏览器读取，旧浏览器资料保留一次性导入能力。
+   - 订单五状态与收货地址为页面入口和空状态；结算按钮只提示，没有创建真实订单。
+   - 没有真实支付、发货、退款、评价、售后、留言保存、账号注销或后台管理系统。
+   - 验证码仅开发演示，显示在页面，不发送短信，不证明手机号实际归属。
+   - 没有 JWT、Redis、MyBatis、短信供应商、对象存储或微服务，论文不要写成已经接入。
+7. 界面上的协议文字说明的是约定或规划，不能仅凭协议提到某功能就认定代码已实现。
+
+================================================================
+二、整理后的目录与分类理由
+================================================================
+temp/
+├─ frontend/                       前端工程
+│  ├─ src/                         我们主要修改的前端源代码
+│  │  ├─ views/                    整页组件：Mall.vue、UserCenter.vue
+│  │  ├─ components/               可复用组件：菜单、收藏、购物袋、资料编辑等
+│  │  ├─ api/auth.js               axios 认证接口封装
+│  │  ├─ router/index.js           页面地址、访问校验和滚动
+│  │  ├─ stores/                   多页面共享的状态与操作
+│  │  ├─ data/                     演示商品、省市选项与数据许可
+│  │  ├─ utils/                    头像处理、年龄计算等独立函数
+│  │  ├─ styles/mall.css           全局基础样式与商城样式
+│  │  ├─ assets/                   预留本地图片、字体等静态资源
+│  │  ├─ App.vue                  根组件，承载页面切换
+│  │  └─ main.js                  Vue 启动入口
+│  ├─ index.html                   HTML 外壳，交给 Vite 加载
+│  ├─ vite.config.js               开发与打包配置
+│  ├─ package.json                 前端依赖和命令
+│  ├─ package-lock.json            前端完整依赖版本锁
+│  ├─ node_modules/                自动安装的第三方依赖（资源管理器中隐藏）
+│  └─ dist/                        npm run build 的输出（隐藏）
+├─ backend/                        Spring Boot 后端工程
+│  ├─ src/main/java/com/hefengji/   Java 生产源代码
+│  │  ├─ HeFengJiApplication.java  后端入口
+│  │  ├─ HealthController.java     健康检查
+│  │  ├─ auth/                    按认证业务聚合的代码包
+│  │  ├─ catalog/                 商品与首页内容业务包
+│  │  ├─ address/                 收货地址业务包
+│  │  ├─ admin/                   管理员业务包
+│  │  └─ shopping/                收藏与购物袋业务包
+│  │     ├─ AuthController.java    控制层
+│  │     ├─ AuthDtos.java          请求/响应数据结构
+│  │     ├─ AuthService.java       业务层
+│  │     ├─ Account*.java          用户实体与仓储
+│  │     ├─ LoginSession*.java     登录实体与仓储
+│  │     ├─ SessionService.java    凭证创建、查询与撤销
+│  │     ├─ SecurityConfig.java    访问规则和密码摘要
+│  │     ├─ SessionAuthenticationFilter.java  请求认证
+│  │     ├─ VerificationCodeService.java     验证码
+│  │     ├─ RequestLimiter.java    限流
+│  │     └─ ApiException*.java     业务异常和统一响应
+│  ├─ src/main/resources/          通用/开发配置
+│  ├─ src/test/java/               自动化测试代码
+│  ├─ src/test/resources/          测试配置
+│  ├─ database/schema.sql          MySQL 表结构
+│  ├─ database/*-upgrade.sql       增量升级脚本
+│  ├─ config/application-local.properties   本机私有连接配置
+│  ├─ .mvn/wrapper/                Maven Wrapper 配置与下载工具
+│  ├─ pom.xml                      后端依赖与构建配置
+│  ├─ mvnw.cmd、mvnw               Windows / 类 Unix 构建入口
+│  └─ target/                      编译输出、测试报告及临时验证（隐藏）
+├─ scripts/                        前后端启动与数据库初始化脚本
+├─ docs/                           本说明和文件用途速查表
+├─ .vscode/                        当前 VS Code 工作区设置
+├─ .backups/                       过去与本次整理前的备份（隐藏）
+├─ .gitignore                      Git 忽略规则
+├─ package.json                    根目录快捷命令，转发到 frontend
+├─ package-lock.json               根命令包锁文件，基本没有业务内容
+└─ README.md                       日常启动与项目导航
+
+分类理由：
+- 前后端源码分开放，避免把页面、Java 类、构建工具混在根目录。
+- 前端 src 里按页面、组件、接口、状态、工具、数据、样式分类；职责与文件名匹配。
+- 后端沿用 Maven 标准目录，main 与 test 分开；auth 按认证功能聚合，内部类承担不同层职责。
+  本次没有为“看起来分层”而重写 Java 包名，避免把目录整理变成业务重构。
+- 根目录 package.json 只保留快捷命令。根目录仍可 npm run dev，实际执行 frontend 的脚本。
+- scripts 集中环境和启动操作；docs 集中说明资料。
+- 左侧隐藏的是依赖、产物和备份，不是删除。设置在 .vscode/settings.json 的 files.exclude。
+
+================================================================
+三、哪些文件最重要、建议阅读顺序
+================================================================
+重要程度定义：
+【核心】决定页面、流程、身份或数据，应重点理解，修改后做验证。
+【重要】依赖、配置、脚本、固定数据或资源许可，应保留并知道职责。
+【重要·私有】运行必需但包含本机秘密，只描述用途，不复制到论文中。
+【辅助】说明、图标、工具入口等，按需要阅读，不是主要业务实现。
+【自动生成/第三方】可以恢复但不手工改；不逐个注释或把它们当成自己的代码。
+
+零基础建议按两条路线读：
+前端路线：index.html → main.js → App.vue → router/index.js → views/Mall.vue
+          → styles/mall.css → components → stores → api/auth.js。
+后端路线：HeFengJiApplication → AuthController → AuthDtos → AuthService
+          → Account/Repository → SessionService → SecurityConfig/过滤器 → schema.sql。
+
+论文最值得对应的文件：
+- 商城界面：Mall.vue、mall.css、products.js。
+- 个人中心：UserCenter.vue、ProfileEditor.vue、RegionPicker.vue、profile.js。
+- 收藏/购物袋：AccountFavorites.vue、AccountBag.vue、favorites.js、cart.js。
+- 登录通信：api/auth.js、session.js、router/index.js。
+- 真实认证：AuthController、AuthService、SessionService、SecurityConfig、AuthDtos。
+- 数据设计：Account、LoginSession、对应 Repository、schema.sql。
+- 测试证据：AuthIntegrationTest 和实际运行结果；测试截图应标注环境与日期。
+
+================================================================
+四、逐文件用途、修改入口与论文对应内容
+================================================================
+以下清单覆盖自行维护的源代码、配置、脚本、资料与许可。
+node_modules、dist、target、旧备份中的成千上万自动/历史文件按目录说明，
+不逐个解释第三方源码，也不把依赖文件算作本项目原创工作量。
+
+01. README.md
+    重要程度：重要
+    文件定位：项目使用入口
+    具体作用：介绍前后端目录、启动命令、资料入口与当前功能边界。
+    后续修改：先从这里看如何启动；目录或启动方式变化时同步更新。
+    论文对应：项目运行环境、系统部署说明。
+
+02. package.json
+    重要程度：重要
+    文件定位：根目录命令入口
+    具体作用：只负责把 dev、build、preview 转发到 frontend；setup 用于安装前端依赖。这里没有 Vue 业务依赖。
+    后续修改：日常在根目录执行 npm run dev / npm run build；Vue 依赖请改 frontend/package.json。
+    论文对应：工程组织和开发命令。
+
+03. package-lock.json
+    重要程度：辅助
+    文件定位：根命令包锁文件
+    具体作用：对应根 package.json；根包没有依赖，所以内容很少。真正的前端依赖锁在 frontend/package-lock.json。
+    后续修改：由 npm 自动维护，不手改。
+    论文对应：无需作为核心业务代码展开。
+
+04. .gitignore
+    重要程度：重要
+    文件定位：Git 忽略规则
+    具体作用：排除依赖、构建结果、备份、日志和本机数据库密码等不宜提交的内容。
+    后续修改：新增本机私有配置时补充规则；有此文件不等于已经创建 Git 仓库。
+    论文对应：版本管理和配置隔离。
+
+05. .vscode/settings.json
+    重要程度：辅助
+    文件定位：VS Code 工作区设置
+    具体作用：补充终端 Node 路径；在资源管理器中隐藏 node_modules、dist、target、.backups，减少干扰，文件仍在磁盘。
+    后续修改：要重新显示辅助目录，将 files.exclude 中对应的 true 改成 false；Node 搬位置时才调整 PATH。
+    论文对应：开发环境说明，不是业务实现。
+
+06. frontend/package.json
+    重要程度：重要
+    文件定位：前端依赖与脚本配置
+    具体作用：声明 Vue、Vue Router、Element Plus、axios、Vite 等依赖；dev/build/preview 是实际前端命令。
+    后续修改：新增依赖在 frontend 中运行 npm install 包名；避免随意改版本。
+    论文对应：前端技术栈与运行环境。
+
+07. frontend/package-lock.json
+    重要程度：重要
+    文件定位：前端依赖版本锁
+    具体作用：记录完整依赖树和实际版本，配合 npm ci 重现当前依赖环境。
+    后续修改：跟随 npm 更新并保留；不用阅读每个第三方依赖，也不要逐项手改。
+    论文对应：可复现的开发环境。
+
+08. frontend/index.html
+    重要程度：核心
+    文件定位：浏览器页面外壳
+    具体作用：提供标题、元信息、外部字体、#app 挂载点，并加载 /src/main.js；商城内容由 Vue 渲染。
+    后续修改：改浏览器标题或站点元信息看这里；商城布局去 views/Mall.vue。
+    论文对应：单页应用入口设计。
+
+09. frontend/vite.config.js
+    重要程度：核心
+    文件定位：前端构建与开发代理
+    具体作用：启用 Vue 插件，监听 127.0.0.1:5173，转发 /api 到 8080。strictPort 避免悄悄换端口。
+    后续修改：后端端口变化时调整代理；生产部署另配反向代理。
+    论文对应：前后端分离与开发代理。
+
+10. frontend/src/main.js
+    重要程度：核心
+    文件定位：Vue 启动入口
+    具体作用：创建应用、加载全局样式、注册 Element Plus 与 router，挂载到 index.html 的 #app。
+    后续修改：注册新插件或全局样式看这里；不要删除 Element Plus 注册，否则表单组件无法正确渲染。
+    论文对应：前端启动流程。
+
+11. frontend/src/App.vue
+    重要程度：核心
+    文件定位：根组件和页面容器
+    具体作用：RouterView 展示商城或个人中心；KeepAlive 缓存 Mall，往返页面保留浏览条件。
+    后续修改：需要新增全局页面容器时修改；业务内容仍写到各页面组件。
+    论文对应：单页路由和页面状态保留。
+
+12. frontend/src/views/Mall.vue
+    重要程度：核心
+    文件定位：商城主页面
+    具体作用：包含品牌页头、横幅、分类、搜索排序、商品卡片、收藏入口、购物袋抽屉、滚动浮球、登录/注册/找回密码及协议弹窗。
+    后续修改：script setup 写状态和事件；template 改结构；整体外观配合 styles/mall.css。requireLogin 是游客拦截入口。
+    论文对应：商城界面、商品浏览、登录交互和访问限制实现。
+
+13. frontend/src/views/UserCenter.vue
+    重要程度：核心
+    文件定位：独立个人中心页面
+    具体作用：展示头像昵称、性别年龄地区、签名、订单状态与快捷入口；默认收藏，内容卡片可切换购物袋、订单、地址。
+    后续修改：调整个人中心布局或栏目看这里；订单和地址当前只有展示入口和空状态。
+    论文对应：个人中心模块与组件组合。
+
+14. frontend/src/components/AccountMenu.vue
+    重要程度：核心
+    文件定位：页头用户菜单
+    具体作用：游客按钮通知 Mall 打开登录弹窗；登录后悬停头像展开菜单，点击头像去个人中心，退出时调用后端。
+    后续修改：更改菜单项、头像入口或退出逻辑看这里。
+    论文对应：身份相关页面交互。
+
+15. frontend/src/components/AccountFavorites.vue
+    重要程度：核心
+    文件定位：个人中心收藏列表
+    具体作用：读取共享收藏与商品资料，提供取消收藏、加入购物袋和空列表引导。
+    后续修改：修改收藏卡片外观或按钮看这里；收藏保存规则在 stores/favorites.js。
+    论文对应：收藏模块的组件化实现。
+
+16. frontend/src/components/AccountBag.vue
+    重要程度：核心
+    文件定位：个人中心购物袋
+    具体作用：展示共享购物袋，支持单选/全选、数量增减、移除、已选数量与合计。结算仅提示。
+    后续修改：修改购物袋表格和小屏样式看这里；金额与保存规则在 stores/cart.js。
+    论文对应：购物袋交互和金额计算。
+
+17. frontend/src/components/ProfileEditor.vue
+    重要程度：核心
+    文件定位：资料编辑弹窗
+    具体作用：使用 Element Plus 表单验证昵称、生日等，处理头像并选择省市；保存前使用草稿，取消不影响已保存资料。
+    后续修改：改可编辑字段与规则看这里；持久化位置在 stores/profile.js。
+    论文对应：表单校验、草稿编辑与资料展示。
+
+18. frontend/src/components/RegionPicker.vue
+    重要程度：重要
+    文件定位：省市选择器
+    具体作用：先选省份再选城市；完成选市后通过 v-model 更新父表单；支持清空和关闭。
+    后续修改：改选择步骤、选项布局看这里；数据在 data/china-regions.json。
+    论文对应：可复用表单组件和本地数据应用。
+
+19. frontend/src/components/AccountIcon.vue
+    重要程度：辅助
+    文件定位：统一 SVG 图标
+    具体作用：按 name 从路径字典选图标，个人中心与购物袋使用一致的线条风格。
+    后续修改：新增图标时补 paths；不包含订单等业务行为。
+    论文对应：界面视觉一致性。
+
+20. frontend/src/api/auth.js
+    重要程度：核心
+    文件定位：axios 认证请求层
+    具体作用：统一调用 csrf、me、login、register、codes、reset-password、logout；写请求先拿 CSRF 令牌，错误转换为中文。
+    后续修改：更换接口路径或新增认证接口优先改这里；Cookie 由浏览器携带。
+    论文对应：前后端通信、接口封装、错误处理。
+
+21. frontend/src/router/index.js
+    重要程度：核心
+    文件定位：路由表和页面守卫
+    具体作用：定义 / 商城与 /account 个人中心；受保护页面先确认身份，游客转商城登录并记录返回目标；处理锚点滚动。
+    后续修改：新增独立页面、调整导航或访问条件看这里。
+    论文对应：前端路由与访问控制。
+
+22. frontend/src/stores/session.js
+    重要程度：核心
+    文件定位：共享登录身份
+    具体作用：管理 currentUser、会话恢复和退出；合并重复身份查询，用版本号防止旧请求覆盖新身份。
+    后续修改：接登录成功后统一调用 setCurrentUser；不要用 localStorage 伪造身份。
+    论文对应：登录状态管理及异步请求一致性。
+
+23. frontend/src/stores/cart.js
+    重要程度：核心
+    文件定位：共享购物袋状态
+    具体作用：用商品编号保存数量、勾选标志；computed 计算列表、数量、已选合计；登录后通过 shopping API 按账号读写，游客读空列表且不能执行修改。
+    后续修改：修改加入默认勾选、数量处理、全选、小计算法或服务器同步看这里。
+    论文对应：响应式状态、购物袋算法、账号隔离与服务器持久化。
+
+24. frontend/src/stores/favorites.js
+    重要程度：核心
+    文件定位：共享收藏状态
+    具体作用：用 Set 去重商品编号；登录后通过 shopping API 按账号读写，商城和个人中心同步；游客收藏列表为空且不能修改。
+    后续修改：改变收藏保存规则、账号切换加载或服务器同步看这里。
+    论文对应：收藏状态同步、去重、账号隔离与服务器持久化。
+
+25. frontend/src/stores/profile.js
+    重要程度：核心
+    文件定位：按账号保存的展示资料
+    具体作用：通过资料保存 API 更新数据库并同步页面；旧浏览器资料仅作一次性迁移来源，不能覆盖已保存的服务器资料。
+    后续修改：新增资料字段需同时调整此处、ProfileDtos、Account 和数据库增量脚本；手机号、身份不由此处决定。
+    论文对应：用户资料持久化、前后端通信与旧数据迁移。
+
+26. frontend/src/data/products.js
+    重要程度：重要
+    文件定位：共享商品演示数据
+    具体作用：16 件演示商品的编号、分类、产地、文案、价格、规格、角标、图片与推荐顺序。当前通过 /api/catalog 从 MySQL 读取商品，该文件作为离线预览的初始数据。
+    后续修改：增加商品或改演示价格看这里；分类名需和 Mall.vue 一致。
+    论文对应：商品展示的数据模型，明确属于演示数据。
+
+27. frontend/src/data/china-regions.json
+    重要程度：重要
+    文件定位：省市选项数据
+    具体作用：RegionPicker 读取的省份、城市列表；JSON 仅保存结构化数据，不能直接加入 JavaScript 注释。
+    后续修改：调整选项前先核对来源与许可；不当作实时行政区划服务。
+    论文对应：表单基础数据来源。
+
+28. frontend/src/data/README.md
+    重要程度：辅助
+    文件定位：地区数据来源说明
+    具体作用：记录省市数据来源、数据时间与裁剪方式。
+    后续修改：使用或更新数据时保留来源说明。
+    论文对应：论文参考来源与数据说明。
+
+29. frontend/src/data/REGIONS-LICENSE.txt
+    重要程度：重要
+    文件定位：地区数据许可
+    具体作用：保存地区数据对应的授权文本。
+    后续修改：保留原文；不能把第三方数据称为自己原创。
+    论文对应：第三方资源使用说明。
+
+30. frontend/src/assets/README.md
+    重要程度：辅助
+    文件定位：本地资源目录说明
+    具体作用：预留本地图片、Logo、字体等资源；当前商品与横幅主要使用远程图片。
+    后续修改：后续自己的静态资源放 assets，再由组件 import。
+    论文对应：界面资源组织。
+
+31. frontend/src/styles/mall.css
+    重要程度：核心
+    文件定位：商城与全站基础样式
+    具体作用：包含品牌变量、重置、页头、横幅、分类、商品、抽屉、登录弹窗与响应式断点；组件另有局部样式。
+    后续修改：改品牌配色优先找 :root；改某区域布局按对应 class 查找。
+    论文对应：界面设计、CSS 变量与响应式布局。
+
+32. backend/pom.xml
+    重要程度：核心
+    文件定位：Maven 构建配置
+    具体作用：声明 Java 17、Spring Boot、Web、Security、Validation、JPA、MySQL 驱动和测试依赖，提供后端打包插件。
+    后续修改：新增后端依赖或更改构建配置在这里；当前是 Maven，不是 Gradle。
+    论文对应：后端技术选型与依赖管理。
+
+33. backend/mvnw.cmd
+    重要程度：重要
+    文件定位：Windows Maven Wrapper
+    具体作用：固定 Maven 版本并执行编译、测试和启动命令，首次按配置下载工具；不是业务代码。
+    后续修改：Windows 用 .\mvnw.cmd，保留标准脚本，不必逐行修改。
+    论文对应：开发工具与可复现构建。
+
+34. backend/mvnw
+    重要程度：辅助
+    文件定位：类 Unix Maven Wrapper
+    具体作用：为 Linux/macOS 提供对应的 Maven 命令入口。
+    后续修改：Windows 日常通常不用；为跨系统运行保留。
+    论文对应：跨平台构建支持。
+
+35. backend/.mvn/wrapper/maven-wrapper.properties
+    重要程度：重要
+    文件定位：Wrapper 下载配置
+    具体作用：指定 Maven 与 Wrapper 的下载地址和版本；无需把 Maven 手动安装到项目内。
+    后续修改：除升级构建工具外不改；下载内容存于缓存。
+    论文对应：构建工具版本管理。
+
+36. backend/config/application-local.properties
+    重要程度：重要·私有
+    文件定位：本机数据库账号密码
+    具体作用：由初始化脚本生成，供后端连接本机 MySQL。实际值不写入本说明，也不提交到 Git。
+    后续修改：换机器时重新初始化或按运行环境配置；不要发在论文截图中。
+    论文对应：仅描述外置配置方式，不展示真实密码。
+
+37. backend/database/schema.sql
+    重要程度：核心
+    文件定位：数据库建表脚本
+    具体作用：创建 users、login_sessions、admin_accounts、admin_sessions、shop_products、user_favorites、user_cart_items、site_content、user_addresses 等表、主键、手机号唯一约束、外键和索引。脚本采用 IF NOT EXISTS 保留已有表。
+    后续修改：表结构变更需要明确迁移方案；只改 CREATE TABLE 不会自动升级已存在表。
+    论文对应：数据库设计、约束与表间关系。
+
+38. backend/src/main/java/com/hefengji/HeFengJiApplication.java
+    重要程度：核心
+    文件定位：Spring Boot 启动类
+    具体作用：扫描组件、启动应用，启用定时任务；使用自定义认证而非框架默认生成用户。
+    后续修改：通常保持稳定，新增业务类放到 com.hefengji 下供扫描。
+    论文对应：后端入口与组件扫描。
+
+39. backend/src/main/java/com/hefengji/HealthController.java
+    重要程度：辅助
+    文件定位：健康检查控制器
+    具体作用：GET /api/health 返回运行状态，方便检查 HTTP 服务是否在运行。
+    后续修改：只用于基础连通性检查，不据此宣称所有业务正常。
+    论文对应：部署验证和接口检查。
+
+40. backend/src/main/java/com/hefengji/auth/AuthController.java
+    重要程度：核心
+    文件定位：认证控制层 Controller
+    具体作用：接收 JSON，触发 @Valid 校验，调业务服务，签发或清除 Cookie，返回公开资料。
+    后续修改：新增认证 HTTP 接口在这里声明；不要把 SQL 与复杂业务堆进控制器。
+    论文对应：接口设计和控制层职责。
+
+41. backend/src/main/java/com/hefengji/auth/AuthDtos.java
+    重要程度：核心
+    文件定位：请求与响应 DTO
+    具体作用：定义手机号、密码、验证码、协议和记住我等入参，以及公开用户视图与响应结构。
+    后续修改：增加字段时一起调整前端与校验；不把 Account 实体直接返回。
+    论文对应：接口数据结构与参数校验。
+
+42. backend/src/main/java/com/hefengji/auth/AuthService.java
+    重要程度：核心
+    文件定位：认证业务层 Service
+    具体作用：处理注册、密码或验证码登录、密码重置；校验手机号唯一性，保存 BCrypt 摘要，重置时撤销登录。
+    后续修改：新增业务规则在这里；数据库写操作有事务边界。
+    论文对应：认证核心流程、事务与密码校验。
+
+43. backend/src/main/java/com/hefengji/auth/Account.java
+    重要程度：核心
+    文件定位：用户实体 Entity
+    具体作用：将 users 表映射为 Java 对象，包含 id、手机号、密码摘要、昵称、头像地址、协议版本和创建时刻。
+    后续修改：字段变化必须同时考虑 schema、DTO、前端和迁移。
+    论文对应：数据库实体映射。
+
+44. backend/src/main/java/com/hefengji/auth/AccountRepository.java
+    重要程度：核心
+    文件定位：用户仓储 Repository
+    具体作用：继承 JpaRepository 获得 CRUD，按手机号查询或判断已注册；具体实现由 Spring Data JPA 生成。
+    后续修改：新增用户查询可在这里声明；当前未使用 MyBatis 或 XML Mapper。
+    论文对应：数据访问层与 ORM。
+
+45. backend/src/main/java/com/hefengji/auth/LoginSession.java
+    重要程度：核心
+    文件定位：登录凭证实体
+    具体作用：将 token_hash、user_id、expires_at 映射为对象；多条凭证可关联同一账号。
+    后续修改：它表示登录会话，不是订单、用户资料表，也不是 JWT。
+    论文对应：登录状态数据库设计。
+
+46. backend/src/main/java/com/hefengji/auth/LoginSessionRepository.java
+    重要程度：核心
+    文件定位：凭证仓储
+    具体作用：按摘要查询/删除凭证，按账号批量撤销，按到期时间清理。
+    后续修改：要增加设备登录管理时可扩展；与 SessionService 配合。
+    论文对应：凭证持久化与失效处理。
+
+47. backend/src/main/java/com/hefengji/auth/SessionService.java
+    重要程度：核心
+    文件定位：登录凭证生命周期
+    具体作用：生成随机凭证，将摘要写库、原始值放 HttpOnly Cookie；恢复身份、退出、清理过期记录。
+    后续修改：调整登录时效或 Cookie 策略看这里；不能保存原始凭证到浏览器 localStorage。
+    论文对应：记住我、会话恢复和注销登录。
+
+48. backend/src/main/java/com/hefengji/auth/SessionAuthenticationFilter.java
+    重要程度：核心
+    文件定位：请求认证过滤器
+    具体作用：每次请求根据 Cookie 查数据库；有效时把公开用户视图放入 Spring Security 上下文。
+    后续修改：新增角色/身份解析时评估这里；用户不能靠改前端状态通过后端鉴权。
+    论文对应：安全过滤链与身份恢复。
+
+49. backend/src/main/java/com/hefengji/auth/SecurityConfig.java
+    重要程度：核心
+    文件定位：安全规则配置
+    具体作用：配置 BCrypt、CSRF、公开 URL 和受保护 URL，注册自定义过滤器，统一 401/403 响应。
+    后续修改：新增 API 时检查访问规则；STATELESS 指不用 Servlet Session，不代表无数据库状态。
+    论文对应：接口访问控制与请求校验。
+
+50. backend/src/main/java/com/hefengji/auth/VerificationCodeService.java
+    重要程度：核心
+    文件定位：开发验证码服务
+    具体作用：生成六位随机码，按手机号和用途保存内存摘要；5 分钟有效、60 秒冷却、单次使用、五次错误作废。
+    后续修改：未来接短信发送并将临时状态放共享存储；当前不会向手机发短信。
+    论文对应：验证码业务规则和防重复使用。
+
+51. backend/src/main/java/com/hefengji/auth/RequestLimiter.java
+    重要程度：重要
+    文件定位：内存请求限流
+    具体作用：用时间窗口限制 IP、登录、验证码发送等次数，返回 429；状态只在本进程中。
+    后续修改：多实例运行时需统一计数存储，目前没有接 Redis。
+    论文对应：基础请求频率控制。
+
+52. backend/src/main/java/com/hefengji/auth/ApiException.java
+    重要程度：重要
+    文件定位：业务异常类型
+    具体作用：携带 HTTP 状态和中文提示，由业务层抛出。
+    后续修改：新增可预期业务错误时复用，不必到处手写响应。
+    论文对应：业务错误抽象。
+
+53. backend/src/main/java/com/hefengji/auth/ApiExceptionHandler.java
+    重要程度：重要
+    文件定位：统一异常处理
+    具体作用：将业务异常、参数错误、JSON 错误和数据库约束冲突转换成统一 message 响应。
+    后续修改：保持前端提示格式一致；避免返回内部 SQL 或堆栈。
+    论文对应：统一异常处理。
+
+54. backend/src/main/resources/application.properties
+    重要程度：核心
+    文件定位：后端通用配置
+    具体作用：指定应用名、8080 端口、MySQL 连接、外置私有配置、JPA 校验及认证开关。
+    后续修改：换数据库/端口改此处或用环境配置覆盖；ddl-auto=validate 只校验结构。
+    论文对应：部署配置与数据源连接。
+
+55. backend/src/main/resources/application-dev.properties
+    重要程度：重要
+    文件定位：本机开发配置
+    具体作用：开启开发验证码返回；主配置默认启用 dev。
+    后续修改：正式部署不能继续把验证码回传前端；不是短信服务配置。
+    论文对应：开发与正式环境隔离。
+
+56. backend/src/test/java/com/hefengji/auth/AuthIntegrationTest.java
+    重要程度：核心
+    文件定位：认证集成测试
+    具体作用：用真实 Security、Controller、Service、Repository 组合测试认证行为，默认数据库为 H2。
+    后续修改：新增认证规则后补对应测试；Client 模拟 Cookie 和 CSRF 请求。
+    论文对应：测试设计与实际验证结果。
+
+57. backend/src/test/resources/application-test.properties
+    重要程度：重要
+    文件定位：测试专用配置
+    具体作用：隔离本机数据库配置，启用内存 H2 和测试建表策略，允许测试取得验证码。
+    后续修改：不要把测试用 create-drop 复制到真实数据库配置。
+    论文对应：测试环境与数据隔离。
+
+58. scripts/Start-Frontend.ps1
+    重要程度：重要
+    文件定位：前端便捷启动
+    具体作用：进入 frontend，缺少依赖时执行 npm ci，然后启动 Vite；可在根目录运行。
+    后续修改：前端文件夹更名时同步改路径；退出会恢复原终端目录。
+    论文对应：项目部署操作。
+
+59. scripts/Start-Backend.ps1
+    重要程度：重要
+    文件定位：后端便捷启动
+    具体作用：读取 JDK 配置；缺少本地数据库配置时调用初始化脚本，再从 backend 启动 Spring Boot。
+    后续修改：JDK 只改环境变量，不搬项目内的 Java 文件来解决环境问题。
+    论文对应：后端启动与环境检查。
+
+60. scripts/Initialize-Database.ps1
+    重要程度：重要
+    文件定位：数据库初始化
+    具体作用：连接本机 MySQL，创建数据库、专用应用账号与业务表，生成本地密码配置；不保存 root 密码。
+    后续修改：首次初始化或换环境时运行，日常无需每次运行。MySQL 程序路径不等于数据库数据目录。
+    论文对应：数据库部署与专用账号配置。
+
+61. docs/禾风集项目结构与代码说明.txt
+    重要程度：重要
+    文件定位：完整学习与论文参考文档
+    具体作用：本文：目录树、逐文件说明、重要文件、调用流程、数据表、启动、修改入口和论文边界。
+    后续修改：按功能持续补充；用 VS Code 或记事本打开。
+    论文对应：论文素材索引，描述必须与实际代码一致。
+
+62. docs/文件用途速查表.csv
+    重要程度：辅助
+    文件定位：文件用途表格
+    具体作用：将本文逐文件说明整理成 CSV，可用 Excel 或文本编辑器筛选重要程度和职责。
+    后续修改：目录或文件新增后同步记录；UTF-8 BOM 方便中文表格显示。
+    论文对应：检索与写作时定位源代码。
+
+63. frontend/src/utils/avatar.js
+    重要程度：重要
+    文件定位：头像图片处理工具
+    具体作用：验证 JPG/PNG/WebP、文件大小与真实尺寸；通过 Canvas 居中裁成 256×256 JPEG，返回 Data URL。
+    后续修改：调整允许格式、5MB 限制或裁剪压缩规则看这里；当前不上传第三方。
+    论文对应：图片校验、裁剪与本地存储优化。
+
+64. frontend/src/utils/profile-meta.js
+    重要程度：重要
+    文件定位：年龄计算工具
+    具体作用：根据本地日期与生日计算周岁，拒绝空值、无效日期、1900 年之前或未来生日。
+    后续修改：年龄显示规则在这里，个人中心只读取计算结果。
+    论文对应：日期校验与派生资料计算。
+
+65. frontend/src/assets/favicon.svg
+    重要程度：辅助
+    文件定位：浏览器标签页图标
+    具体作用：沿用商城与个人中心页头的绿色禾苗，由 frontend/index.html 通过 link rel="icon" 加载。
+    后续修改：更换标签页 Logo 时编辑本 SVG；图标带米白底，适配深浅色标签栏，Vite 构建自动处理路径。
+    论文对应：品牌视觉一致性与静态资源组织。
+
+自动生成与历史辅助目录补充：
+A. frontend/node_modules/：npm 安装的 Vue、Element Plus、Vite 等源码和工具。
+   不手改；不是自己写的商城代码；缺失时从 frontend/package-lock.json 用 npm ci 恢复。
+B. frontend/dist/：编译压缩后的 HTML/CSS/JS，给部署使用；直接改它会在下次打包时被覆盖。
+C. backend/target/：.class、JAR、测试结果等。surefire-reports 是后端测试报告。
+   当前 target/ui-verification 还保留本机临时前端模拟测试、测试依赖和日志；不是业务源码。
+   这些本机脚本已适配新目录，用于本次回归；mvn clean 会删除 target，不能当长期源文件保存。
+D. backend/.mvn/wrapper/maven-wrapper.jar：标准构建引导工具，可能首次下载，不是业务实现。
+E. .backups/：历史源码备份，不参与当前运行；本次完整整理前备份位于
+   .backups/before-project-classification-20261102-000257/。
+   保留原样便于追溯；不要把备份里的旧页面误当作当前页面修改。
+F. 日志与缓存：帮助排错，不是论文业务源码。隐藏和 Git 忽略是两件事，分别由
+   .vscode/settings.json 与 .gitignore 管理。
+
+================================================================
+五、前端如何启动和显示页面
+================================================================
+1. 终端运行 npm run dev，根目录将命令转交 frontend。
+2. Vite 提供 index.html；其中 /src/main.js 是 JavaScript 模块入口。
+3. main.js 注册 Vue Router、Element Plus 与全局样式，然后挂载到 #app。
+4. App.vue 的 RouterView 根据地址显示 Mall 或 UserCenter；Mall 被 KeepAlive 缓存。
+5. Mall.vue 的 script setup 定义数据与事件，template 定义界面。
+6. 商品来自 data/products.js。搜索、分类、排序使用 computed 重新计算显示列表。
+7. 收藏与购物袋通过 stores 的共享响应式状态同步到两个页面，不需要刷新整站。
+8. api/auth.js 通过 axios 请求 /api，由 Vite 代理到后端 8080。
+
+初学者常见语法：
+- ref：保存一个可变化的值；脚本通常用 .value，Vue 模板会自动解包。
+- reactive：保存表单这类对象状态。
+- computed：由其他数据推导的结果，例如商品列表或已选小计。
+- watch：在身份、路由或弹窗状态变化后执行响应动作。
+- v-model：输入框和状态双向绑定。
+- v-if：按条件渲染；v-for：按数组循环生成商品或导航项。
+- @click / @submit.prevent：绑定点击/提交事件，prevent 阻止浏览器默认整页提交。
+- props / emit：父组件传入数据，子组件向父组件通知操作。
+- scoped：样式限定在当前组件；没有 scoped 的规则需要用专属类名防止互相影响。
+
+页面权限与数据权限：
+- Mall 的 requireLogin 检查所有收藏/购物袋入口，未登录时开登录弹窗。
+- stores/cart.js 和 favorites.js 在修改操作中再次检查身份，防止遗漏某个按钮。
+- router 守卫保护个人中心地址。
+- 后端 SecurityConfig 才是接口访问限制，前端隐藏按钮不能代替服务端鉴权。
+- 收藏和购物袋通过 `/api/shopping/**` 读写后端；服务端按当前登录用户校验 `expectedUserId`，
+  不能通过修改浏览器状态读取或写入其他账号的数据。
+
+================================================================
+六、真实账密登录的完整调用流程
+================================================================
+账密登录：
+用户填写手机号/密码，勾协议，选择是否记住我
+  → Mall.vue 校验输入
+  → api/auth.js 先 GET /api/auth/csrf
+  → POST /api/auth/login，携带 Cookie 与 X-XSRF-TOKEN
+  → Vite 转发到 Spring Boot
+  → Spring Security 检查请求，AuthController 接收 DTO
+  → AuthService 查询 AccountRepository
+  → BCrypt matches 比对输入密码与 users.password_hash
+  → SessionService 生成随机凭证，摘要写入 login_sessions
+  → 原始凭证通过 HttpOnly Cookie HFJ_SESSION 返回浏览器
+  → 返回不含密码摘要的 user 资料
+  → session.js 更新 currentUser，登录弹窗关闭，显示头像/昵称
+  → 如果来自个人中心访问引导，再返回原来栏目。
+
+刷新恢复身份：
+浏览器携带 HFJ_SESSION → GET /api/auth/me
+  → SessionAuthenticationFilter → SessionService.findUser
+  → 计算凭证 SHA-256，查 login_sessions 并检查到期时间
+  → 找到有效账号后放入本次请求的安全上下文
+  → Controller 返回 UserView，前端恢复登录。
+
+注册：
+手机号 + 新密码 + REGISTER 验证码 + 同意协议
+  → 检查格式、手机号唯一、验证码用途和有效期
+  → BCrypt 编码密码并创建 users 记录
+  → 创建登录凭证，注册成功后自动登录。
+
+找回密码：
+手机号 + 新密码 + RESET_PASSWORD 验证码
+  → 更新该账号 password_hash
+  → 删除该账号全部 login_sessions，让其他设备旧凭证也失效
+  → 清除当前 Cookie，前端回到密码登录。
+
+退出：
+POST /logout → 删除当前凭证并让 Cookie 过期 → currentUser=null
+  → 关闭购物袋和收藏筛选，页头恢复登录按钮，商品仍可浏览。
+
+凭证与密码不要混淆：
+- BCrypt 用于账号密码摘要，不可逆，不应称为“可解密的密码加密”。
+- SHA-256 用于随机登录凭证与开发验证码摘要。
+- HFJ_SESSION 是随机的不透明 Cookie 凭证，不是 JWT。
+- 服务端仍保留 login_sessions 状态；不用 Servlet HttpSession 不等于完全无状态。
+- 普通登录服务端有效 30 分钟，记住我为 7 天；普通 Cookie 不设持久 maxAge，
+  浏览器可能恢复会话，但服务端到期时间始终生效。
+
+================================================================
+七、认证接口清单与交互约定
+================================================================
+GET  /api/health                健康检查，可匿名。
+GET  /api/auth/csrf             取写操作需要的 CSRF 令牌，可匿名。
+GET  /api/auth/me               读取当前公开资料，需要登录；无有效凭证为 401。
+POST /api/auth/codes            申请开发验证码，phone + purpose。
+POST /api/auth/register         注册，phone + password + code + agreed。
+POST /api/auth/login            登录，phone + method + password/code + agreed + remember。
+POST /api/auth/reset-password   找回密码，phone + password + code。
+POST /api/auth/logout           退出当前登录。
+
+除 GET 外，上述 POST 都需要正确 CSRF 验证；公开接口不等于免 CSRF。
+method：PASSWORD 或 CODE。
+purpose：REGISTER、LOGIN、RESET_PASSWORD；不同用途不能混用。
+用户返回：{ "user": { "id": 账号编号, "phone": 手机号, "nickname": 昵称, "avatarUrl": 地址或null } }。
+错误返回：{ "message": "中文错误提示" }。
+验证码响应包含重试秒数、有效秒数，以及开发模式的 developmentCode。
+
+关键校验：
+- 手机号是以 1 开头的 11 位数字。
+- 注册/重置密码是 8～64 个字符，并且 UTF-8 编码不能超过 72 字节。
+- 验证码为六位数字，有效 5 分钟；同一手机号同用途至少间隔 60 秒发送。
+- 验证码成功一次作废，连续错误五次作废，不能跨用途使用。
+- 相同手机号每小时发码次数、登录尝试与来源 IP 均有进程内限流。
+- 注册必须同意协议，手机号唯一；验证码登录仍要求账号已注册。
+
+常见状态：
+200 成功；400 输入或验证码不正确；401 未登录/账号密码不正确；
+403 CSRF 请求验证失败；409 手机号已存在等冲突；429 请求过多；
+503 生产短信服务尚未配置等暂不可用情况。
+
+================================================================
+八、数据库表与关系
+================================================================
+数据库名：he_feng_ji。
+本机连接：127.0.0.1:3306，应用账号 hefengji_app；密码从私有配置读取。
+MySQL 本身的数据文件由 MySQL 服务维护，不在 frontend/dist 或 backend/target 内。
+
+表1：users（真实账号）
+字段               类型             作用
+id                 BIGINT           自增主键，用户编号。
+phone              VARCHAR(11)      登录手机号，NOT NULL 且唯一。
+password_hash      VARCHAR(100)     BCrypt 密码摘要，不能返回给前端。
+nickname           VARCHAR(40)      注册生成的默认昵称。
+avatar_url         VARCHAR(500)     可空，头像地址预留字段。
+agreement_version  VARCHAR(20)      注册同意的协议版本。
+created_at         TIMESTAMP(6)     创建时间。
+
+表2：login_sessions（真实登录凭证）
+字段               类型             作用
+token_hash         VARCHAR(64)      随机凭证的 SHA-256 十六进制摘要，主键。
+user_id            BIGINT           外键关联 users.id。
+expires_at         TIMESTAMP(6)     服务端过期时刻。
+
+关系：users 1 ─── N login_sessions。
+一个账号可有多个有效登录记录；重置密码按 user_id 删除全部记录。
+索引：手机号唯一索引、凭证主键、expires_at 索引和 user_id 索引。
+外键：删除 users 记录时级联删除其登录记录，但当前未提供用户注销 API。
+
+表3：admin_accounts（管理员账号）：id、username（唯一）、password_hash、display_name、enabled、created_at。
+表4：admin_sessions（管理员凭证）：token_hash、admin_id（外键）、expires_at。
+关系：admin_accounts 1 ─── N admin_sessions。管理员停用、会话到期或退出后不能再访问后台。
+表5：shop_products（商品）：id、name、category、origin、description、price、unit、badge、image、featured、published、created_at、updated_at。
+表6：site_content（首页内容）：固定id=1、announcement、hero_title、hero_subtitle、updated_at。
+
+论文数据库设计以 schema.sql 中的六张表为准；MySQL 中执行初始化后才能实际看到新增表。
+分类目前是代码白名单，没有独立分类表。订单、评价等业务表属于后续扩展设计；收藏、购物袋和地址已接入数据库。
+建表脚本是文本设计文件，不是数据库数据备份；IF NOT EXISTS 也不是自动表结构迁移。
+
+================================================================
+九、浏览器存储、服务器存储和工程文件的区别
+================================================================
+真实服务端数据：
+- users：账号、手机号、密码摘要、初始昵称等。
+- login_sessions：普通用户登录凭证摘要、账号与过期时间。
+- admin_accounts/admin_sessions：管理员账号与凭证摘要。
+- shop_products/site_content：商品与首页公告、横幅文案。
+- user_favorites：用户与商品的收藏关系，主键为 user_id + product_id。
+- user_cart_items：用户购物袋商品、数量、勾选状态和更新时间，主键为 user_id + product_id。
+
+浏览器 Cookie：
+- HFJ_SESSION：普通用户登录凭证，HttpOnly，浏览器自动携带，JavaScript 无需读取。
+- HFJ_ADMIN_SESSION：管理员独立登录凭证，同样为 HttpOnly。
+- XSRF-TOKEN：CSRF 防护用令牌，作用与登录凭证不同。
+
+当前浏览器 localStorage 数据：
+- `he-feng-ji-identity-sync`：只用于多标签页通知身份变化，不保存登录凭证。
+- `he-feng-ji-profile:<用户id>`：旧版资料迁移备份；数据库已保存资料后不再作为正式数据源。
+
+重要区别：
+- 收藏、购物袋的正式数据在 MySQL，不依赖浏览器存储；换浏览器或重新登录同一账号会从服务器恢复。
+- profile 键只保留旧版迁移备份，不是登录凭证，也不是新的资料正式数据源。
+- 清理浏览器数据会丢失本地通知和旧资料备份，但不会删除服务器中的账号、收藏、购物袋或地址。
+- 浏览器存储不同于前端 data/products.js；前者运行时产生，后者是开发者写的源文件。
+- config 是连接设置，不是数据库表数据；dist/target 是构建结果，也不是数据库备份。
+
+================================================================
+十、启动、构建和测试的方法
+================================================================
+以下以 Windows PowerShell、VS Code 打开 D:\Develop\temp\毕业设计 为例。
+
+A. 日常启动后端，新建终端运行：
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1
+已有配置时直接启动；首次配置缺失时会提示输入本机 MySQL root 密码以初始化。
+密码不需要发给别人，商城注册密码与 MySQL root 密码是不同内容。
+看到 Started HeFengJiApplication 后保留终端。
+
+B. 再开一个终端启动前端：
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-Frontend.ps1
+浏览器打开 http://127.0.0.1:5173 。
+在对应终端按 Ctrl+C 停止该服务，MySQL84 是另一个后台服务。
+
+C. 已安装依赖时的快捷方式，在根目录运行：
+npm run dev
+它转发为 npm --prefix frontend run dev，不会启动后端。
+
+D. 新电脑恢复依赖，在根目录运行：
+npm run setup
+或者进入 frontend 执行 npm ci。
+仅在根目录 npm install 不会安装 Vue 依赖，因为根包只是命令入口。
+不要把 node_modules 拷入论文材料来代替 package.json / lock 文件。
+
+E. 构建前端，在根目录运行：
+npm run build
+结果在 frontend/dist，可用 npm run preview 检查构建页面。
+preview 不等于完整生产环境部署；正式使用需自行配置 HTTPS 与 /api 反向代理。
+
+F. 单独初始化数据库：
+powershell -ExecutionPolicy Bypass -File .\scripts\Initialize-Database.ps1
+脚本会保留已有业务表与账号数据；不要为了解决前端报错反复删除数据库。
+
+G. 运行后端认证测试：
+cd backend
+.\mvnw.cmd -B -ntp test
+测试要求 JAVA_HOME 指向 JDK 17；旧终端读不到设置时先重开 VS Code/终端。
+默认测试 profile 使用内存 H2，不写真实 MySQL 账号。
+测试结果在 backend/target/surefire-reports。
+
+H. 端口与问题定位：
+5173：Vite 前端；8080：Spring Boot；3306：MySQL。
+- 前端无法打开：看前端终端和端口；确认用开发服务器，不是双击 index.html。
+- 商品可看但不能登录：看后端是否运行，MySQL84 是否启动。
+- 页面空白：先看终端编译错误、浏览器 Console，再查 import 路径和 Element Plus 注册。
+- 登录框没输入控件：检查 main.js 的 Element Plus 注册与样式导入。
+- 商品图片/字体空白：远程资源还依赖网络；以后可换为 assets 中的自备资源。
+- 私有配置报错：在 backend 工作目录启动，或使用已有 Start-Backend 脚本。
+- 改目录后报找不到模块：同时更新 import、index.html 入口、启动脚本和构建工作目录。
+
+================================================================
+十一、常见修改应该找哪个文件
+================================================================
+改首页文字和横幅布局：frontend/src/views/Mall.vue。
+改品牌色、全局字体、商品排列、登录弹窗样式：frontend/src/styles/mall.css。
+改商品/价格/图片：frontend/src/data/products.js；真实库存另需后端开发。
+增分类：Mall.vue 的 categories，并让 products.js 的 category 匹配。
+改个人中心布局：views/UserCenter.vue；对应局部样式也在该文件。
+改收藏商品卡片：components/AccountFavorites.vue；保存规则找 stores/favorites.js。
+改购物袋单选/全选和金额：stores/cart.js；页面表格找 AccountBag.vue，抽屉找 Mall.vue。
+改资料编辑字段：ProfileEditor.vue + stores/profile.js；后端落库还需 DTO、Service、Entity 和 schema。
+改地区选项：data/china-regions.json；交互找 RegionPicker.vue。
+改登录/注册表单：Mall.vue；请求参数找 api/auth.js 和后端 AuthDtos。
+改密码规则：前端验证 + AuthDtos + AuthService，一起保持一致。
+改登录有效期/记住我：后端 SessionService.java。
+改公开与登录后接口规则：SecurityConfig.java。
+改短信发送：VerificationCodeService.java，目前只有开发模拟。
+增加新页面：views 新建 .vue，在 router/index.js 注册；必要时设置 requiresAuth。
+增加订单/地址真实功能：需要新增后端模块与表，不能只把空态文字改成“已完成”。
+
+================================================================
+十二、验证方式与论文测试用例
+================================================================
+本次整理应验证：
+1. 根目录 npm run build 通过，说明入口、Vue 编译与静态引用路径可用。
+2. 后端 Maven test 执行 AuthIntegrationTest，共 10 个集成测试。
+3. 本机模拟 DOM 回归检查覆盖登录、协议、个人中心、购物袋、收藏和游客限制。
+4. 新开发入口返回 200，页面模块不出现 Vite 编译错误，/api 代理能到后端。
+实际本次执行结果见本文末尾“本次整理验证记录”，不把计划当作通过记录。
+
+前端模拟检查使用构建出的 JS/CSS 与模拟认证 API；它不等于真实浏览器的截图检查，
+也不代表真实短信、支付或订单端到端测试。论文截图可在真实浏览器自行操作保存。
+后端 H2 集成测试运行真实业务与安全过滤链，不能表述为本次又测试了正式 MySQL 数据库。
+
+可整理成论文测试表：
+测试点                      操作或输入                            预期结果
+游客收藏                    未登录点击商品爱心                    打开登录弹窗，收藏不变
+游客购物袋                  未登录点加购或两个购物袋入口          打开登录弹窗，数量为0
+密码登录                    已注册手机号+正确密码+同意协议        登录成功并显示头像
+错误密码                    已注册手机号+错误密码                  显示账号或密码不正确
+重复手机号                  用已有手机号注册                      拒绝重复创建
+协议限制                    不同意协议尝试注册/登录                提示先同意协议
+验证码用途                  用 LOGIN 码执行密码重置                拒绝，不能跨用途
+验证码重复使用              同一验证码成功后再次使用              拒绝重复使用
+重置密码                    用 RESET_PASSWORD 码设置新密码        旧密码/旧登录失效
+退出登录                    退出后再读取受保护资料                返回401，前端隐藏会员数据
+购物袋勾选                  取消某商品的勾选                      商品保留，小计不包含它
+重新加购                    再加入未勾选的已有商品                数量增加且默认勾选
+个人中心默认                登录后进入个人中心                    显示收藏卡片
+资料草稿                    编辑但取消                            正式展示资料不变
+生日计算                    选择今年生日未到的日期                周岁减一
+地区选择                    换省后选市                            不保留旧省城市
+
+================================================================
+十三、论文可以如何组织与哪些内容尚未实现
+================================================================
+建议围绕实际代码形成以下章节：
+1. 需求分析：农产品浏览、分类搜索、身份认证、收藏购物袋、个人中心；列出未实现范围。
+2. 技术选型：Vue 3、Vite、Element Plus、Vue Router、axios、Java 17、Spring Boot、
+   Spring Security、Spring Data JPA、MySQL；说明各自承担的职责。
+3. 总体设计：浏览器 → 前端开发代理/生产反向代理 → REST 后端 → MySQL。
+4. 数据库设计：users、login_sessions 的字段、约束、索引、一对多关系。
+5. 前端实现：页面组件、路由、共享响应式状态、收藏与购物袋勾选计算、弹窗表单。
+6. 后端实现：DTO 校验、业务层、仓储、密码摘要、Cookie 凭证、CSRF 与错误处理。
+7. 系统测试：列出输入、预期、实测、测试环境与证据；区别模拟界面和真实数据库测试。
+8. 总结与展望：订单与评价等后端扩展、库存和支付流程、短信服务对接。
+
+可参考的准确表述：
+“系统采用前后端分离结构，前端基于 Vue 3 与 Element Plus 构建商城交互，
+后端基于 Spring Boot 提供认证接口，使用 MySQL 存储用户与登录凭证。
+密码经 BCrypt 摘要处理，浏览器通过 HttpOnly Cookie 携带随机登录凭证，
+服务端在数据库中验证凭证摘要及有效期。商品、收藏、购物袋、地址与资料编辑等部分
+已经具备数据库读写能力；订单、支付和短信服务仍属于演示范围。”
+
+避免没有代码支撑的表述：
+- “已完成在线支付、订单自动发货、退款售后”——目前没有。
+- “所有数据保存 MySQL 并跨设备同步”——账号、资料、地址、商品、收藏和购物袋已落库，订单与留言等仍未完成。
+- “验证码已通过短信运营商发到手机”——目前为开发回显。
+- “实现 JWT / Redis / MyBatis / 微服务架构”——当前未使用。
+- “前端登录判断等于服务端安全认证”——二者职责不同。
+- “建表 SQL 就是数据库备份”——SQL 结构脚本没有真实账号记录。
+
+================================================================
+十四、旧位置与新位置对照
+================================================================
+原位置                         新位置
+App.vue                        frontend/src/App.vue
+main.js                        frontend/src/main.js
+Mall.vue                       frontend/src/views/Mall.vue
+views/UserCenter.vue           frontend/src/views/UserCenter.vue
+mall.css                       frontend/src/styles/mall.css
+auth-api.js                    frontend/src/api/auth.js
+components/                    frontend/src/components/
+router/                        frontend/src/router/
+stores/                        frontend/src/stores/
+utils/                         frontend/src/utils/
+data/                          frontend/src/data/
+assets/                        frontend/src/assets/
+index.html                     frontend/index.html
+vite.config.js                 frontend/vite.config.js
+原 package.json/lock           frontend/package.json、frontend/package-lock.json
+node_modules/                  frontend/node_modules/
+dist/                          frontend/dist/
+backend/                       保持后端标准工程目录
+scripts/                       保留根 scripts，更新前端启动路径
+README.md                      更新为新目录使用说明
+
+根目录新 package.json 是快捷命令入口，与 frontend/package.json 职责不同，都要保留。
+代码 import、HTML 入口、启动脚本及本机验证脚本均已适配新位置。
+以后修改商城应打开 frontend/src/views/Mall.vue，不再在根目录找 Mall.vue。
+
+================================================================
+十五、注释阅读、备份与常见误区
+================================================================
+1. 本次在主要前端页面/组件/状态/接口、Java 认证类、配置、SQL 与启动脚本中补充中文注释。
+   注释说明模块职责、输入输出、关键规则和未实现边界；不是把每个括号都解释一遍。
+2. JavaScript/Java 用 // 或 /* ... */；Vue/HTML 模板用 <!-- ... -->；CSS 用 /* ... */；
+   SQL 用 --；PowerShell 和 properties 用 #；pom.xml 用 XML 注释。
+3. package.json、package-lock.json、china-regions.json 是标准 JSON，不支持普通注释，
+   强行加 // 会导致解析失败，因此在本文、附近模块或 README 中说明。
+4. 不改第三方依赖、压缩产物、标准 Wrapper 或许可证来“加中文注释”。
+5. .vue 中 script setup 定义逻辑，template 定义结构，style 定义样式；页面更简洁是因为
+   数据、接口、组件与样式被复用和拆分，不是功能必然减少。
+6. 旧原生 mall.html、app.js 不属于当前 Vue 入口，历史内容可留在备份，不要恢复成运行入口。
+7. 备份与 Git 不同：本次提供可回看快照，长期建议版本管理记录提交，.gitignore 只提供规则。
+8. 挪文件需要同时改引用；本次保留了整理前备份，但不建议手动从不同历史版本混拷零散文件。
+9. 工程目录整理不会改变已安装 Node、JDK、MySQL 的位置，也不会移动现有数据库数据。
+10. 论文可引用自己实现的关键模块和流程；第三方字体、图片、地区数据与工具应按来源说明，
+    不将 npm 下载数量、构建产物行数计入自己原创代码量。
+
+
+================================================================
+本次整理验证记录（2026年11月2日）
+================================================================
+实际执行并通过：
+1. 根目录 npm run build：通过，产物输出到 frontend/dist。
+   Vite 有现有的大体积 chunk 提示，构建仍成功；这不等于已做完打包体积优化。
+2. backend 中 .\mvnw.cmd -B -ntp test：10 个认证集成用例通过，0 失败、0 错误、0 跳过。
+   这轮测试使用 H2 内存数据库，没有改动正式 MySQL 用户记录。
+3. 本机模拟 DOM 回归：登录/注册/找回密码输入控件、协议弹窗、个人中心栏目、
+   头像预览、资料编辑、收藏同步、购物袋勾选/数量/合计与游客限制均通过。
+4. 新 Vite 开发入口与主要 /src 模块 HTTP 200，没有编译错误；
+   经新前端代理 GET /api/health 返回200，游客 GET /api/auth/me 返回预期401。
+5. 比较整理前快照与现有源码：20 个前端源码文件的脚本语法树、页面结构和样式声明
+   除注释、导入路径外保持一致；17 个 Java 源码文件只增加注释，数据库 DDL 保持一致。
+6. 三个 PowerShell 脚本语法解析通过，pom.xml 的 XML 解析通过。
+7. 文件清单覆盖当前维护文件；本机私有配置只记录用途，没有读取或复制密码到文档。
+
+本次整理已完成。实际页面外观仍建议在浏览器检查，模拟 DOM 不替代截图验证。
+
+
+管理员后台扩展说明（2026-11-02）
+========================================
+一、新增业务包
+admin：AdminAccount/AdminSession 对应管理员账号和会话表；Repository 负责数据库读写；
+AdminAuthService 校验 BCrypt 密码并限流；AdminSessionService 创建随机 HttpOnly Cookie，数据库只保存摘要；
+AdminAuthenticationFilter 验证 Cookie 后授予 ROLE_ADMIN；AdminController 提供管理接口；
+AdminBootstrap 读取本地私有用户名和 BCrypt 摘要，首次创建管理员，不覆盖已有账号。
+
+catalog：ShopProduct/SiteContent 分别对应商品、首页文案；Repository 执行查询；
+CatalogService 负责分页筛选、增改删、上下架、价格/分类/图片地址校验；
+CatalogController 对外提供 GET /api/catalog；CatalogBootstrap 首次导入原16件商品与默认文案，重启不覆盖管理修改。
+
+二、前端调用路线
+Mall.vue 共用登录弹窗 → api/admin.js → POST /api/admin/login → stores/admin.js 记住已验证身份 → router 检查 /admin → Admin.vue。
+Admin.vue 保存商品或文案 → api/admin.js 带 CSRF 写入 → 后端业务层 → MySQL。
+stores/catalog.js 从 GET /api/catalog 加载已上架商品及首页内容，供商城、收藏和购物袋共享读取。
+
+三、原有文件行为变化
+SecurityConfig 对 /api/admin/** 强制 ROLE_ADMIN，其规则先于通用 /api/**。
+api/auth.js 的 writeRequest 为 POST/PUT/PATCH/DELETE 统一取得并提交 CSRF 令牌。
+cart.js/favorites.js 改为引用响应式商品目录，新增商品仍可加入购物袋和收藏。
+Start-Backend.ps1 检查 MySQL84 及六表，不齐全时引导补表。
+Initialize-Database.ps1 升级时保留本机管理员初始化配置。
+
+四、论文描述边界
+可以描述已实现基于角色的管理员权限检查、商品维护、上下架、用户只读目录和首页文案管理。
+用户列表不返回密码摘要；当前不提供用户封禁、账号注销、真实订单、支付或发货。
+MySQL 真实账号创建要在数据库启动、表初始化并成功启动后端后完成；H2 自动化测试不能替代真实 MySQL 联调。
+
+五、文件导航
+新增核心页面：frontend/src/views/Admin.vue、frontend/src/styles/admin.css。
+新增前端接口/状态：frontend/src/api/admin.js、frontend/src/stores/admin.js、frontend/src/stores/catalog.js。
+新增后端：backend/src/main/java/com/hefengji/admin/、catalog/ 及 auth/MemberDirectory.java。
+新增种子数据：backend/src/main/resources/catalog-seed.json。
+新增增量SQL：backend/database/admin-upgrade.sql。
+新增后台测试：backend/src/test/java/com/hefengji/admin/AdminIntegrationTest.java。
+完整操作、各文件及接口解释见 docs/管理员后台使用说明.txt。
+
+
+2026年11月3日新增设置与账号安全模块：详见同目录《设置与账号安全说明.txt》。主要新增Settings.vue、SecurityEditor.vue、account-security.js及后端AccountSecurity相关三层文件。users表增加email和唯一索引，需运行Upgrade-AccountSecurityDatabase.ps1一次。
+
+
+
+
+商品审核权限与用户行对齐扩展（2026-11-03）
+========================================
+一、界面
+Admin.vue 和 admin.css：统一用户行身份标签占位与头像昵称位置；农户商品使用只读详情，管理员仅可审核。
+Farmer.vue 和 farmer.css：概览与商品列表显示驳回原因。admin.js：审核请求增加 note。
+二、后端
+ShopProduct.java、CatalogDtos.java、FarmerDtos.java：新增商品 reviewNote 字段映射与响应。
+CatalogService.java：按 ownerId 拦截农户商品编辑、直接上下架和删除；审核事务校验原因、身份和状态，
+通过仅授权上架，驳回写入原因并下架。等待用户行锁后重新读取商品，避免使用旧内容审核。
+AdminController.java：接收审核请求。FarmerService.java：农户读取意见，修改重新待审或身份变化时清除旧商品意见。
+三、数据库和脚本
+shop_products.review_note VARCHAR(300)：最近一次商品驳回原因。与 farmer_applications.review_note 的身份原因分开。
+schema.sql 用于新建；farmer-upgrade.sql 含增量；product-review-upgrade.sql 仅补此列。
+Upgrade-FarmerDatabase.ps1 检查字段；Enable-ProductReview.ps1 串联安全输入 root 密码、升级、重启与检查。
+四、验证和运行边界
+前端构建及浏览器检查通过；既有 74 项及新增 5 项后端集成测试合计 79 项，使用独立 H2。
+本次交付时真实 MySQL 尚缺 review_note，现有后端保留运行；需在本机执行 Enable-ProductReview.ps1 后启用新版。
+完整操作及代码作用详见《商品审核权限与驳回原因说明.txt》。论文不应把当前意见字段描述成完整商品审核历史。
+
+
+商品编辑侧边栏调整（2026-11-03）
+Admin.vue、Farmer.vue：商品新增 / 编辑改用 Element Plus el-drawer，右侧滑入，footer 固定操作按钮。
+新增共用样式 frontend/src/styles/product-editor.css：主题色、标题底栏、中部滚动和手机单列布局。
+admin.css、farmer.css：移除旧商品弹窗专用规则；后端和数据库本次无变更。
+原有表单与保存逻辑沿用，底部按钮通过 HTML form 属性关联对应表单，支持原校验和提交。
+详细作用、操作及备份路径见《商品侧边栏编辑说明.txt》。
+
+
+商品详情与导航修复（2026-11-03）
+Admin.vue：只读农户商品详情改为 el-drawer，footer 固定审核按钮，复用 product-editor.css。
+admin.css：移除旧详情弹窗规则，保留图片、字段与长文本样式。
+Mall.vue：顶部收藏按钮统一调用 toggleFavoritesOnly → requireLogin → openAuth，游客不会绕过登录检查。
+UserCenter.vue、Settings.vue：品牌区域 RouterLink 改为静态 div，外观保留，返回商城使用已有文字入口。
+本次无后端、接口或数据库变化；前端构建和桌面 / 手机浏览器验证通过。
+完整说明见《商品详情侧边栏与导航修复说明.txt》。
+
+
+农户商品本地图片上传（2026-11-03）
+========================================
+Farmer.vue 的商品图片改为本地文件选择，最多 8 张，支持预览、移除、第一张封面。
+FarmerApplicationImage.vue 共用选择器增加 allowLinks / showCover；入驻申请保留原默认行为。
+farmer.js 新增商品 multipart 上传；farmer.css 补说明样式；管理员 Vue 页面没有变更。
+后端新增 ProductImageStorage.java / ProductImageController.java，公开商品图单独存到 data/product-images。
+FarmerController、FarmerService、FarmerDtos 负责上传权限、图片归属、数量校验及多图保存。
+ShopProduct 新增 images TEXT 字段，按换行保存地址；image 继续作为第一张封面，CatalogDtos 返回数组。
+SecurityConfig 仅新增公开商品图读取权限；私人入驻资料仍保留原保护。
+schema.sql / farmer-upgrade.sql 补字段；product-images-upgrade.sql 可单独升级。
+Enable-FarmerProductImages.ps1 完成升级和重启，需要在本机输入 MySQL root 密码。
+本次后端 85 项测试及浏览器模拟接口检查通过；真实数据库尚待升级，H2 测试不代表 MySQL 已启用。
+详细操作、代码职责、图片备份及未引用文件说明见《农户商品图片上传说明.txt》。
+
+
+模拟支付与订单功能（2026-11-03）
+========================================
+一、买家流程
+商城 / 个人中心购物袋只提交已勾选商品；未勾选商品继续留在购物袋。
+提交订单后状态为 UNPAID（待付款），不会直接变成已付款，也不会调用真实支付平台。
+模拟收银台显示服务器计算的金额，点击“确认模拟支付”后订单进入 PAID（待发货）。
+订单列表支持待付款、待发货、待收货、已完成、已取消；订单详情显示收货快照、商品明细、物流单号。
+买家可以取消未付款订单、稍后付款、查看物流、确认收货；重复点击付款会返回原订单，不重复扣库存。
+
+多商家订单设计：一笔 shop_orders 主订单可以包含多个农户的商品；shop_order_items 通过 farmer_id 区分商家。农户工作台按“主订单 + 当前农户”形成子订单，同一农户的多个待发货商品默认可以合并为一张物流单；不同农户只能填写自己的物流单号。买家端按商家分组，再按物流单号展示包裹，因此一个总订单可以对应多家商户和多张物流单。
+
+二、前端文件
+frontend/src/components/CheckoutDialog.vue：共用结算、收货地址选择和模拟收银台。
+frontend/src/components/AccountOrders.vue：个人中心订单列表、详情抽屉、模拟付款 / 发货 / 收货 / 取消操作。
+frontend/src/views/Farmer.vue：农户订单按主订单聚合当前农户的商品，确认合并发货件数并填写物流单号。
+frontend/src/api/farmer.js：农户订单分组查询与合并发货请求。
+frontend/src/stores/checkout.js：结算窗口、订单刷新通知和账号切换保护。
+frontend/src/api/orders.js：买家订单接口封装。
+frontend/src/components/AccountBag.vue、views/Mall.vue：购物袋和商城入口打开结算流程。
+frontend/src/views/UserCenter.vue：把原来订单空状态替换为真实订单查询区域。
+frontend/src/styles/orders.css：结算弹窗、订单卡片、详情侧边栏及移动端样式。
+frontend/src/styles/farmer.css：农户商品清单、物流票据和窄屏订单表样式。
+
+三、后端文件
+farmer/ShopOrderController.java：订单创建、查询、详情、模拟支付、取消、平台模拟发货、确认收货接口。
+farmer/ShopOrderService.java：订单状态机、购物袋快照、金额计算、库存锁定 / 释放、买家和农户权限隔离。
+farmer/OrderDtos.java：收货信息、商品明细、订单响应和能力标记。
+farmer/FarmerController.java：农户订单分组查询与合并发货接口。
+farmer/FarmerDtos.java：农户子订单、商品明细、物流票据及统计响应结构。
+farmer/ShopOrderRepository.java：按买家分页查询及订单状态变更的悲观锁。
+farmer/FarmerOrderItemRepository.java：订单明细查询、农户归属校验及发货时的明细锁。
+farmer/FarmerService.java：农户订单统计只计算已付款及后续状态，农户发货前必须已付款。
+catalog/ProductRepository.java、ShopProduct.java：商品行锁和农户库存释放。
+auth/AccountSecurityService.java：注销账号时删除该买家的订单明细和主订单，释放仍处于待付款的农户库存。
+
+四、状态说明
+订单主状态：UNPAID 待付款、PAID 待发货、PARTIAL_SHIPPED 部分发货、SHIPPED 待收货、COMPLETED 已完成、CANCELLED 已取消。
+订单明细状态独立保存：农户商品可分别发货；混合订单中平台商品模拟发货不会代替农户发货。
+农户商品在创建待付款订单时预留库存，取消待付款订单时恢复；付款后由对应农户填写真实演示物流单号。
+平台商品没有农户归属，由管理员在平台订单中填写演示物流单号；买家端不负责发货。
+
+五、接口
+GET /api/orders/capabilities：检查当前后端是否启用 mock-orders-v1。
+POST /api/orders：根据当前账号购物袋中已勾选商品创建待付款订单。
+GET /api/orders?status=ALL|UNPAID|PAID|SHIPPED|COMPLETED|CANCELLED：分页查询买家自己的订单。
+GET /api/orders/{id}：查询当前买家自己的订单详情。
+POST /api/orders/{id}/pay：模拟付款。
+POST /api/orders/{id}/cancel：取消待付款订单并恢复农户库存。
+POST /api/orders/{id}/simulate-shipment：仅模拟平台商品发货。
+POST /api/orders/{id}/receipt：确认已发货商品收货。
+PATCH /api/farmer/orders/{id}/shipment：认证农户为自己商品填写物流单号。
+GET /api/farmer/orders/groups：按“主订单 + 当前农户”查询农户子订单。
+PATCH /api/farmer/orders/{orderId}/shipment-group：将当前农户在该订单中仍待发货的明细合并为一张物流单。
+
+六、安全与演示边界
+金额、商品价格、库存、商品归属和订单买家由后端重新读取，不信任浏览器提交的金额或 buyerId。
+写请求仍使用 HttpOnly 登录 Cookie 和 CSRF；所有订单接口要求普通用户身份，管理员 Cookie 不能读取买家订单。
+订单不会连接银行卡、微信、支付宝、支付网关或真实物流；“模拟支付”只改变演示状态。
+本功能不包含退款、售后、评价、优惠券、运费计算或真实支付回调。
+
+七、数据库与启动
+本次复用已有 shop_orders、shop_order_items 表，不新增字段，因此不需要新的 MySQL 升级 SQL。
+如果数据库已经按农户模块脚本升级，重启后端即可加载接口：
+  cd D:\Develop\temp\毕业设计
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+启动后用浏览器按 Ctrl+F5 刷新前端。当前页面会先访问 capabilities；旧后端会被阻止提交订单，避免把订单误当成已付款。
+
+八、验证记录
+后端完整测试 110 项通过，其中订单集成测试覆盖并发下单防超卖、重复提交、重复付款、库存释放、权限隔离、注销清理、平台 / 农户发货、混合订单及多农户合并发货。
+浏览器模拟接口测试通过；覆盖收货地址、校验失败重试、下单失败重试、模拟支付失败重试、未勾选购物袋保留、订单详情、取消、物流、确认收货、手机 390 / 320 宽度及账号切换。
+
+
+前端端口启动说明（2026-11-03）
+========================================
+scripts/Start-Frontend.ps1 已增加 5173 端口检查。默认执行时，如果占用端口的是本项目 Vite，会提示前端已在运行并正常退出，不会重复启动第二个 Vite。
+如果修改了 Vite 配置或确实要重启，使用：
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Frontend.ps1 -Restart
+如果 5173 被其他程序占用，脚本会显示占用 PID，不会误关闭其他程序。
+
+
+多商家订单与合并发货更新（2026-11-07）
+========================================
+买家在一笔订单中购买多个农户的商品时，系统保留一笔 shop_orders 总订单，按 shop_order_items.farmer_id 区分每条商品明细的商家，不重复创建订单主表记录。
+农户 GET /api/farmer/orders/groups 按“主订单 + 当前农户”返回自己的商品、买家资料、状态与包裹；PATCH /api/farmer/orders/{orderId}/shipment-group 可把当前农户所有仍待发货的商品写入同一物流单号。同一农户若需分包，仍可使用原有逐商品 /shipment 接口，剩余待发货商品可以后续用另一物流单号发出。
+买家订单响应新增 shipmentGroups，先按 farmerId 区分商家，再按 trackingNumber 区分物流包裹。确认收货只处理 SHIPPED 明细，其他农户尚未发货的商品继续保持 PAID。
+本次不新增数据库字段或表，沿用 shop_orders、shop_order_items.tracking_number、shipped_at 与 item_status。相关代码：frontend/src/views/Farmer.vue、frontend/src/api/farmer.js、frontend/src/components/AccountOrders.vue、frontend/src/styles/farmer.css、frontend/src/styles/orders.css，以及后端 FarmerController.java、FarmerService.java、ShopOrderService.java、FarmerDtos.java、OrderDtos.java。
+验证：前端 npm run build 通过；后端 110 项测试全部通过，其中 MockOrderIntegrationTest 新增多农户合并发货集成测试；本机 MySQL84 正在运行，前后端地址分别为 http://127.0.0.1:5173 与 http://127.0.0.1:8080，后端 /api/health 返回正常。Start-Frontend.ps1 现在能识别 npm 生成的 node_modules/.bin/../vite 路径；Start-Backend.ps1 通过禾风集主类名和本机健康检查识别现有服务，可正常执行 -Restart。

@@ -1,0 +1,154 @@
+禾风集 · 农户入驻申请多图片与证明材料说明
+更新日期：2026 年 11 月 3 日
+
+【界面调整】
+身份与经营材料使用同一个上传区，不再显示独立的运营材料证明区。
+历史运营材料会自动合并显示，新增材料继续存入 identity_images；本次合并不新增或删除数据库字段。
+已完成上次多图数据库升级的项目，本次只需刷新页面。
+
+一、本次增加的功能
+
+农户入驻申请现在分为两组图片：
+
+1. 身份及经营材料证明：开发阶段选填，可在同一区域添加身份证明、营业执照、经营资质或基地承包证明等材料图片。
+2. 基地实拍图片：必填，至少 1 张，可添加环境、种养过程和产品实拍等多角度照片。
+
+每组最多 8 张，合计最多 16 张；支持 JPG/JPEG、PNG，每张不超过 5MB。
+此次支持的是图片，不包括 PDF、Word 等文档格式。
+
+二、第一次启用：数据库升级与后端重启
+
+首次启用多图功能时需要新增三个数据库字段，仅刷新网页不能完成数据库升级；如果此前已经升级，本次合并上传区无需再次升级。
+当前本机 MySQL 的商城应用账号只有读写权限，无法新增字段，需要在本机输入一次 root 密码。
+
+在 VS Code 的 PowerShell 终端中执行：
+
+cd D:\Develop\temp\毕业设计
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-FarmerImages.ps1
+
+按提示输入安装 MySQL 时设置的 root 密码。输入时不显示字符属于正常现象。
+脚本会检查并补齐数据库字段，保留原有账号和申请；然后在后台重启 Spring Boot。
+看见“多图申请已启用”后，在网页按 Ctrl+F5 刷新。
+
+请在本机终端输入密码，不需要把 root 密码发送到聊天或写进源码。
+脚本的后端启动日志位于 .backups\farmer-images-startup。
+
+仅检查数据库是否升级：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Upgrade-FarmerDatabase.ps1 -CheckOnly
+
+READY 表示数据库结构已准备好，NEEDS_UPGRADE 表示还需要升级。
+如果数据库已升级，但网页仍提示接口未启用，需要重启后端：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+
+三、如何选择、预览和删除图片
+
+1. 登录普通用户账号，进入“设置 → 个人资料 → 申请入驻/重新申请”。
+2. 在对应图片区域点击“选择图片”或“继续添加图片”。
+3. 在文件窗口中可以按住 Ctrl 多选，或者直接框选多张图片。
+4. 选择后显示缩略图、已添加数量以及待上传标识。
+5. 点击缩略图可以放大查看，并在同组图片间切换。
+6. 点击某张图片右上角的 ×，只会从本次申请草稿中移除该张图片。
+7. 已有图片可以继续保留，再添加新图片，不会被后来选择的图片覆盖。
+8. 达到 8 张后添加按钮暂时禁用，删除一张后就可以继续添加。
+9. 也可以展开“使用图片链接”，粘贴完整 http/https 图片地址并点击“添加”。
+10. 点击“提交申请”时，待上传图片才会逐张上传到后端。
+
+超过剩余数量时，会提示只添加剩余额度内的图片。格式错误、损坏或超过大小限制的图片不会被加入列表。
+关闭申请弹窗会清除尚未提交的本地 File 草稿，重新打开时读取已提交申请中的图片。
+本地选择的 File 和临时 blob 预览地址不会存入 MySQL。
+
+四、失败重试与旧版本保护
+
+- 每张图片成功上传后，立即保存后端返回的正式地址，并移出待上传队列。
+- 某张上传失败时，已成功的图片继续保留；再次点击提交会从尚未完成的图片继续。
+- 如果图片已全部上传，但申请提交失败，重试申请时复用已上传地址。
+- 旧后端只支持单张图片，新前端会检查 maxImagesPerGroup 能力标记。
+- 后端未升级时保留表单并显示明确提示，不向旧接口发送会丢失多图信息的请求。
+- 切换登录账号后，旧账号的申请草稿和待上传文件会清空。
+
+五、后台管理员如何查看
+
+进入“后台 → 农户审核 → 查看详情”。
+
+详情弹窗按“身份及经营材料证明、基地实拍图片”两组展示全部缩略图和张数。旧申请中的运营材料合并到证明材料组显示，重复地址只显示一次。
+点击任意图片可放大，并可在该组内切换。材料较多时滚动弹窗内容即可，标题和关闭按钮保留。
+旧申请原来的单张图片仍会显示，不要求用户补交历史材料。
+
+六、数据库和硬盘中的保存方式
+
+MySQL 表：farmer_applications
+
+新增字段：
+identity_images：身份及经营材料证明的图片地址列表，TEXT 类型。
+operation_images：历史运营材料图片地址列表，保留兼容；新版表单不再单独填写。重新申请时会把旧图片合并到 identity_images。
+base_images：基地实拍图片地址列表，TEXT 类型。
+
+数据库中每个图片地址占一行；接口向前端提供 JSON 数组。
+后端逐张校验 URL，再保存地址列表。原始 URL 不能包含换行。
+原有 identity_image、base_image 单图字段继续保留，同步保存本组第一张地址，以兼容历史接口。
+读取没有新版列表的旧申请时，自动把原单图地址转换为一张图片的数组。
+
+图片文件默认目录：
+D:\Develop\temp\毕业设计\backend\data\farmer-images
+
+访问地址示例：
+/api/farmer-images/用户ID-随机UUID.jpg
+
+MySQL 保存地址，图片内容保存在后端硬盘。
+备份、迁移时同时备份数据库和 backend/data 目录。
+从草稿移除图片不会立即删除服务器文件，避免影响已有申请历史记录。
+
+七、主要文件与代码作用
+
+frontend/src/components/FarmerApplicationImage.vue
+多图选择组件，负责 File 校验、缩略图、删除、张数、放大预览、图片链接添加和临时预览资源释放。
+
+frontend/src/views/Settings.vue
+保存证明材料和基地实拍两类图片的申请草稿，负责必填校验、逐张上传、失败重试和提交完整图片地址数组。
+
+frontend/src/stores/farmerApplication.js
+读取后端申请和接口能力；避免旧账号的慢请求覆盖当前账号。
+
+frontend/src/views/Admin.vue
+把两类图片列表显示到农户申请详情，合并旧运营材料，保留旧申请的单图兼容。
+
+frontend/src/styles/admin.css
+后台材料缩略图网格、分组标题以及详情弹窗内部滚动样式。
+
+backend/src/main/java/com/hefengji/farmer/FarmerApplication.java
+申请表实体，映射新增的三个 TEXT 字段。
+
+backend/src/main/java/com/hefengji/farmer/FarmerDtos.java
+申请接口的数据格式；限制每组最多 8 个非空地址，每个地址最多 1000 字符。
+ApplicationResponse.maxImagesPerGroup 告知前端当前后端已支持多图。
+
+backend/src/main/java/com/hefengji/farmer/FarmerService.java
+校验每一张图片的 URL、文件存在性和所属用户，保存及恢复图片列表；基地照片至少 1 张。
+
+backend/src/main/java/com/hefengji/farmer/FarmerApplicationController.java
+沿用逐张 multipart 上传接口；材料区域合并后继续使用原有请求额度。
+
+backend/src/main/java/com/hefengji/farmer/FarmerImageStorage.java
+原有图片安全处理继续使用：真实格式校验、尺寸检查、等比缩放和服务端生成文件名。
+
+backend/database/farmer-upgrade.sql
+增量补齐多图字段，保留已有账号和申请记录；可以重复运行。
+
+scripts/Upgrade-FarmerDatabase.ps1
+检查数据库结构，并在需要时通过 root 账号执行增量升级。
+
+scripts/Enable-FarmerImages.ps1
+把数据库检查、升级、后端重启和启动确认合并成一次操作。
+
+backend/src/test/java/com/hefengji/farmer/FarmerImageIntegrationTest.java
+使用独立的 H2 数据库和临时图片目录，验证多图保存、接口返回、数量上限、历史兼容与图片所属权限。
+
+八、本次验证范围
+
+前端生产构建通过。
+后端 66 项测试全部通过，使用测试数据库，不修改真实用户申请。
+浏览器交互验证覆盖：一次多选、删除一张、继续添加、放大预览、证明材料与基地实拍两组、8 张限制、链接添加、
+上传中断重试、提交失败重试、旧申请回显、后台查看全部图片、手机宽度布局。
+
+2026 年 11 月 3 日再次检查：本机 MySQL 结构已返回 READY，后端已重启并连接成功；其他尚未升级的环境按第二节启用。
+

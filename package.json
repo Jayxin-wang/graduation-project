@@ -1,0 +1,13 @@
+{
+  "name": "he-feng-ji-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "禾风集项目根目录：前端位于 frontend，后端位于 backend；常用命令从这里执行。",
+  "scripts": {
+    "setup": "npm --prefix frontend ci",
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview"
+  }
+}

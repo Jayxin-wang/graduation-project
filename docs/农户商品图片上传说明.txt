@@ -1,0 +1,177 @@
+禾风集 · 农户商品图片上传说明
+更新日期：2026 年 11 月 3 日
+
+一、这次改了哪里
+
+农户管理 → 农产品管理 → 新增商品 / 编辑商品 → 商品图片。
+原来的“商品图片地址”文本输入框改为本地图片选择器，继续放在右侧商品编辑抽屉里。
+这次没有修改管理员页面及管理员商品编辑方式。
+
+1. 可以一次选择多张图片，也可以分几次添加，每件商品总计最多 8 张。
+2. 支持 JPG / JPEG、PNG，每张不能超过 5MB，图片总像素不能超过 2400 万。
+3. 图片会显示缩略图，点击可放大预览，点击右上角 × 可以移除。
+4. 第一张始终作为封面，用于商品列表和商城原有封面位置；删除第一张后，下一张自动成为封面。
+5. 新选择的文件显示“待上传”，点击“提交保存”后才发送到后端。
+6. 新商品至少要有一张图片；已有商品原来的单张封面会正常显示，仍可保留。
+7. 超过 8 张时只处理剩余名额内的文件，并显示数量提示。
+8. 商品修改提交后仍回到“待审核 / 已下架”，审核通过后农户才能上架，沿用原有规则。
+
+二、现在启用功能还需要哪一步
+
+本次交付时，本机 MySQL 检查结果为 NEEDS_UPGRADE，shop_products 需要增加 images 多图字段。
+目前运行在 8080 端口上的仍是旧后端，避免在数据库尚未升级时重启导致页面接口不可用。
+新版前端能识别旧接口；数据库和新版后端未就绪时，会阻止保存，而不是悄悄丢掉多张图片。
+
+在项目根目录的 PowerShell 终端执行：
+
+cd D:\Develop\temp\毕业设计
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-FarmerProductImages.ps1
+
+出现“MySQL root 密码”时，输入安装 MySQL 时设置的 root 密码并回车。
+输入过程不会显示字符，这是正常的；密码不需要发送给别人，也不会写入项目文件。
+这是因为当前项目使用的应用数据库账号没有修改表结构的权限，新增字段需要 root 完成一次升级。
+
+脚本会先检查数据库，只在缺少字段时执行农户增量 SQL，然后重启本项目后端并检查接口。
+成功提示“农户商品文件上传与多图保存已启用”后，在浏览器按 Ctrl+F5 刷新，再测试新增 / 编辑。
+后续日常启动仍使用原来的启动命令，不需要每次升级数据库。
+如果已经通过数据库工具执行过对应 SQL，脚本检查通过后会直接重启，不会再次索要密码。
+
+若不知道 root 密码，不能直接跳过数据库升级。先通过原来连接数据库的软件确认登录配置；
+不要把只具备读写权限的 hefengji_app 当作 root 使用，也不要直接移动 MySQL 数据目录。
+
+三、图片数据如何流转
+
+选择文件 → 浏览器本地预览 → 点击提交 → 逐张 multipart 上传 → 后端校验并保存文件
+→ 返回 /api/product-images/... 相对地址 → 前端提交商品字段及 images 数组 → 写入 MySQL。
+
+上传接口：POST /api/farmer/products/images，表单字段名 file。
+读取接口：GET /api/product-images/{服务端生成的文件名}。
+商品新增：POST /api/farmer/products。
+商品修改：PUT /api/farmer/products/{商品ID}。
+商品列表会返回 maxProductImages: 8，帮助前端确认当前后端支持多图。
+
+注意：MySQL 存的是图片地址，不是整张图片的二进制内容。
+默认磁盘位置为 backend/data/product-images/，因为正常启动脚本从 backend 目录启动后端。
+可通过 HFJ_PRODUCT_IMAGE_DIRECTORY 环境变量更改目录，之后也要正确保留已有文件。
+
+四、数据库字段的作用
+
+表：shop_products。
+
+image：原有单张封面地址，继续给商品列表、购物袋等现有界面使用。
+images：新增 TEXT 字段，多张合法图片地址按顺序用换行分隔保存。
+保存时第一张同时写入 image，因此旧界面无需修改即可继续显示封面。
+后端向前端返回 images 时会转换为字符串数组，而不是把数据库换行文本直接交给页面。
+
+旧商品处理：农户原有封面会补入 images；无图片数组时仍可退回读取 image。
+平台自营商品保留原有封面读取逻辑，管理员以后修改封面时不会被旧图片数组覆盖。
+增量 SQL 可重复执行，不删除已有商品，不覆盖已经存在的图片数组。
+
+五、前端文件分别做什么
+
+frontend/src/views/Farmer.vue
+  农户工作台主页面，保存新增 / 编辑商品的表单状态。
+  productForm.images：已经保存或已经上传成功的图片地址。
+  productFiles：还没有上传的浏览器 File 文件。
+  productRules.images：同时计算这两部分，要求合计 1 至 8 张。
+  saveProduct：校验表单、检查后端能力、逐张上传、最后保存商品。
+  productOwnerId / productEditVersion：阻止账号变化后的旧异步请求继续提交表单。
+  保存及文件校验期间禁用关闭和重复提交，避免上传过程中误关。
+
+frontend/src/components/FarmerApplicationImage.vue
+  入驻申请和商品编辑共用的图片选择组件。
+  商品端传 allow-links=false，隐藏图片链接输入入口。
+  show-cover 开启“封面”角标，max=8 限制数量。
+  入驻申请保留原来的默认行为。
+  使用浏览器临时 object URL 提供待上传预览，并在替换 / 销毁时释放这些地址。
+
+frontend/src/api/farmer.js
+  uploadProductImage 把单张 File 放入 FormData，调用商品图片上传接口。
+  沿用已有 Cookie 登录态、CSRF 令牌与统一错误处理。
+
+frontend/src/styles/farmer.css
+  放置农户商品图片说明文字的样式，不依赖管理员页面样式。
+
+六、后端文件分别做什么
+
+farmer/ProductImageStorage.java
+  只负责公开商品图片的磁盘存储与读取。
+  限制文件大小和像素，实际解码 JPG / PNG，不只相信文件后缀。
+  将图片最长边缩小到最多 2400 像素，重新编码为 JPEG，移除原始文件元数据。
+  使用“用户ID + 随机UUID.jpg”命名，不使用上传者传入的原始路径。
+  检查提交商品时引用的本地图片是否存在、是否属于当前农户。
+
+farmer/ProductImageController.java
+  提供公开商品图片读取接口，让商城访客能看到商品照片。
+  文件名校验限制只读取服务端生成的商品图片，不读取任意磁盘文件。
+
+farmer/FarmerController.java
+  接收农户图片上传请求，将权限与业务处理交给服务层。
+
+farmer/FarmerService.java
+  要求当前账号仍是已认证农户，禁止借用别人的图片或修改别人的商品。
+  校验商品图片 1 至 8 张、不能重复，新增多图使用本地上传。
+  兼容已有旧外链和旧单图接口；新多图表单不提供新增外链入口。
+  保存图片顺序、封面及原有商品审核状态。
+
+farmer/FarmerDtos.java
+  定义接口允许接收和返回的字段，增加 images 数组和 maxProductImages 标记。
+
+catalog/ShopProduct.java
+  将 MySQL 的 images TEXT 映射为实体字段，负责换行文本和图片列表的转换。
+
+catalog/CatalogDtos.java
+  在商城商品响应中提供 images 数组；现有页面继续使用 image 封面。
+  本次没有开发新的商城多图轮播界面。
+
+auth/SecurityConfig.java
+  允许访客读取公开商品照片；上传接口仍要求农户权限和 CSRF 校验。
+
+resources/application.properties
+  配置商品图片目录 app.product.image-directory。
+
+七、公开商品图片与私有入驻资料的区别
+
+商品照片：backend/data/product-images，对应 /api/product-images/...，用于公开展示。
+入驻身份证明等资料：继续使用原有 farmer-images 目录及受保护接口。
+两类文件不混用；私人身份证明不会通过新增商品图片接口变成公开图片。
+上传的商品照片即使还没提交商品，也可通过其生成地址读取，请只上传可公开展示的商品照片。
+
+八、保存失败、取消以及备份
+
+取消编辑时，尚未提交的 File 只在浏览器内，不会上传到服务器。
+提交过程中某张失败，已成功的图片地址会留在当前表单，重试只上传剩余文件。
+图片已经传完但保存商品失败时，表单会保留图片，再次提交无需重新上传。
+关闭当前表单后重新打开，读取的是后端已保存的商品数据。
+
+已经上传但最终没保存到商品的图片可能成为未引用文件，本次没有增加自动清理任务。
+移除图片只更新商品引用，不立即从磁盘删除，避免误删仍在使用的文件。
+备份时既要备份 MySQL，也要备份 backend/data/product-images；仅备份数据库无法恢复图片本身。
+
+九、数据库与启动脚本
+
+backend/database/schema.sql：首次建库的完整结构，包含 images 字段。
+backend/database/farmer-upgrade.sql：现有项目的农户模块综合增量升级。
+backend/database/product-images-upgrade.sql：只补商品多图字段的独立增量 SQL。
+scripts/Upgrade-FarmerDatabase.ps1：检查 / 升级农户数据库结构，-CheckOnly 只读检查。
+scripts/Enable-FarmerProductImages.ps1：升级、重启及接口检查的一次性便捷入口。
+
+十、验证范围与交付状态
+
+后端完整测试：85 项通过，其中新增农户商品图片集成测试 6 项。
+覆盖农户权限、CSRF、无效文件、大小、最多 8 张、归属检查、数据库保存顺序、
+封面变化、重新审核、旧商品兼容及公开商品目录响应。
+测试使用独立 H2 数据库和测试图片目录，不会修改真实 MySQL 商品。
+
+浏览器模拟接口检查覆盖：不再显示 URL 输入、多选和数量、预览移除、封面、
+取消不上传、部分上传失败重试、商品保存失败重试、重新读取、手机 390 / 320 宽度、
+旧后端能力检查及无运行时错误。
+入驻申请图片选择功能也已回归检查通过。
+
+真实 MySQL 联调仍需先在本机输入 root 密码完成第二节升级步骤。
+不能把自动化测试通过表述为“本机真实数据库已升级 / 多图已在真实库保存”。
+
+十一、改动前的备份
+
+备份路径记录在 .backups/current-farmer-product-uploads-backup.txt。
+其中保留改动前的农户页面、共享图片组件、后端相关文件、SQL、脚本及已有说明文档。

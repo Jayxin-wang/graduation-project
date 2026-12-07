@@ -1,0 +1,145 @@
+禾风集——农户身份放弃安全验证说明
+更新日期：2026 年 11 月 3 日
+
+一、从哪里操作
+
+1. 使用已通过审核的农户账号登录。
+2. 可从农户面板切回商城，通过头像菜单进入“设置”。
+3. 在“个人资料”中的“我的农户身份”点击“放弃农户身份”。
+4. 第一层窗口解释影响，点击“继续验证”才进入下一步；点击“保留身份”不会修改数据。
+5. 第二层为“放弃农户身份 · 安全验证”弹窗。
+   不需要重复输入账号，页面显示当前登录手机号的脱敏号码，例如 138****8077。
+6. 输入“当前登录密码”，点击“获取验证码”。密码不正确时，后端不生成验证码。
+7. 输入六位验证码，点击“验证并放弃身份”。密码、验证码和身份检查全部通过后才执行操作。
+8. 关闭或取消验证窗口会清空密码、验证码和错误提示；同一账号本次用途的倒计时保留。
+   切换账号后关闭原验证窗口，并丢弃原账号尚未返回的验证码请求。
+
+二、当前验证码如何使用
+
+项目暂未接短信供应商，开发模式会在弹窗显示“本地演示验证码”。
+界面同时说明“未发送短信”，请将展示的六位数字手动填入验证码输入框。
+开发模式只是演示完整流程，不能据此证明实际手机号归属。
+关闭开发验证码配置时，现有服务会明确返回“短信服务尚未配置”，不会假装已发送短信。
+后续可在 VerificationCodeService.send() 的生成发送位置接入真实短信，同时关闭开发码返回。
+
+验证码有效期为 5 分钟；同一用户、手机号和用途再次发送至少间隔 60 秒。
+输错 5 次后失效；验证成功立即失效，不能重复使用。
+验证码摘要保存在后端内存中，重启后端后需要重新获取。
+服务端独立执行发送频率和密码校验次数限制，刷新网页不能绕过服务端限制。
+
+三、为什么使用专用验证码
+
+新增用途 WITHDRAW_FARMER，和 LOGIN、RESET_PASSWORD、DELETE_ACCOUNT 等用途分别保存。
+保存和查验键包含：操作用途、当前用户编号、数据库中的当前登录手机号。
+其他账号的验证码、登录验证码、注销验证码均不能用于这项操作。
+服务端始终使用当前账号的登录手机号；不使用入驻申请中的联系电话，忽略客户端传入的目标手机号。
+后台管理员撤销农户身份仍由原有管理员专用接口及必填原因处理。
+普通用户或已经失去认证的账号不能申请本用途验证码，也不能执行放弃操作。
+
+四、前端和后端分别做什么
+
+前端负责展示确认和验证弹窗、必填提示、脱敏号码、验证码倒计时以及成功后的页面更新。
+密码与验证码只在当前表单内存中存在，关闭后清空，不写入浏览器本地存储。
+异步请求检查账号、操作和表单版本，旧请求不能覆盖新窗口或新账号。
+后端负责真正的密码、验证码、身份和账号归属校验，不能通过直接发送 HTTP 请求跳过验证。
+密码沿用已有 BCrypt 摘要比对，不保存新的明文密码。
+请求仍需要登录 Cookie 和有效 CSRF 令牌。
+expectedUserId 用于发现多标签页切换账号，真正的操作对象始终来自服务器确认的登录身份。
+验证与身份变更共用数据库事务及用户行锁，使用数据库中的最新密码、手机号和角色。
+验证失败时不会更新角色、申请结果或商品销售状态。
+
+五、接口字段（用于后续阅读代码和论文说明）
+
+1. 获取验证码
+POST /api/account/security/codes
+请求示例：
+{
+  "expectedUserId": 77,
+  "currentPassword": "当前登录密码",
+  "action": "WITHDRAW_FARMER"
+}
+成功响应沿用 CodeResponse：message、retryAfterSeconds、expiresInSeconds、developmentCode。
+developmentCode 仅开发演示返回。响应中的两个秒数用于前端展示重发时间和有效期。
+
+2. 确认放弃
+POST /api/account/farmer-application/withdraw
+请求示例：
+{
+  "expectedUserId": 77,
+  "currentPassword": "当前登录密码",
+  "code": "六位验证码"
+}
+成功响应包含 user 和 application，分别是最新公开用户资料和申请结果。
+旧版本只提交 expectedUserId 的请求会因缺少密码、验证码被拒绝。
+常见返回：400 密码或验证码错误/字段缺失；401 未登录；403 权限或 CSRF 校验失败；
+409 账号或农户身份变化；429 请求过于频繁；503 短信未配置。
+
+六、数据库变化与保留的数据
+
+本次安全验证不增加任何表或字段，无需升级数据库结构。
+验证通过后沿用原有放弃逻辑：
+- users.role 改为 USER，users.farmer_status 改为 WITHDRAWN。
+- 最近一条 farmer_applications 记录保存主动放弃状态、说明和处理时间。
+- 自家 shop_products 下架并恢复待审核，商品记录保留。
+- 保留账号、个人资料、收藏、购物袋、订单及申请材料，仍可正常购物。
+- 以后可以重新申请入驻，旧商品恢复销售仍需要商品审核。
+已有订单继续保留；当前没有新增失去农户身份后的管理员代发货功能。
+
+七、主要文件及作用
+
+frontend/src/views/Settings.vue
+保留“放弃农户身份”入口及第一层影响确认；确认后设置 securityAction='withdraw'，打开安全弹窗。
+
+frontend/src/components/SecurityEditor.vue
+复用原有修改手机、密码、邮箱和注销表单。新增 withdraw 操作的标题、说明、手机号展示、
+密码和验证码验证、倒计时、开发提示、错误反馈，以及成功后的用户和申请状态更新。
+关闭清空敏感字段、账号切换防护、异步表单版本防护也在此文件处理。
+
+frontend/src/api/farmer.js
+withdrawIdentity(body) 将 expectedUserId、currentPassword、code 提交给后端。
+验证码发送复用 frontend/src/api/account-security.js 的 sendCode()。
+
+backend/src/main/java/com/hefengji/auth/AuthDtos.java
+为验证码 Purpose 增加 WITHDRAW_FARMER；匿名验证码入口仍只允许注册、登录和找回密码。
+
+backend/src/main/java/com/hefengji/auth/AccountSecurityDtos.java
+为已登录账号安全操作 Action 增加 WITHDRAW_FARMER。
+
+backend/src/main/java/com/hefengji/auth/AccountSecurityService.java
+发送前验证当前密码及认证农户身份，选择数据库当前登录手机号。
+verifyFarmerWithdrawal() 在最终提交时再次检查密码、身份与专用验证码。
+
+backend/src/main/java/com/hefengji/auth/VerificationCodeService.java
+复用原有随机六位码、摘要保存、有效期、发送冷却、输错次数及一次性验证。
+本次没有改变其他验证码用途的原有语义。
+
+backend/src/main/java/com/hefengji/farmer/FarmerDtos.java
+WithdrawIdentityRequest 新增密码与验证码必填/长度/格式约束。
+
+backend/src/main/java/com/hefengji/farmer/FarmerApplicationController.java
+接收并验证请求结构，把服务器确认的当前身份及验证字段交给业务服务。
+
+backend/src/main/java/com/hefengji/farmer/FarmerService.java
+与账号安全服务共用事务，验证完成后才更新身份、申请和商品状态。
+
+backend/src/test/java/com/hefengji/farmer/FarmerIdentityIntegrationTest.java
+验证身份管理和本次安全验证，使用独立 H2 测试库，不修改真实 MySQL 农户身份。
+
+八、验证记录
+
+完整后端测试共 74 项通过，其中农户身份管理 8 项，涵盖原有筛选/撤销和新增验证。
+验证内容包含：缺少密码或验证码、错误密码、其他用途和其他账号验证码、错误五次作废、
+已使用验证码不能重用、发送冷却、手机号或密码更新、身份撤销、未登录、CSRF、
+成功后的商品下架及收藏和购物袋保留。
+浏览器使用模拟接口验证：确认和取消、必填字段、服务端错误展示、当前手机号脱敏、
+验证码用途、有效期和倒计时、关闭清空、账号切换后的旧响应丢弃、成功同步、
+其他账号安全表单、桌面和手机宽度布局，并检查浏览器运行时错误。
+真实 MySQL 账号没有被测试性放弃或撤销。
+本机后端已加载本次代码，2026-11-03 20:40 健康检查正常，并连接 MySQL 8.4.9；前端 HTTP 返回 200。
+
+九、查看页面与以后启动
+
+刷新当前浏览器页面，使用认证农户账号进入“设置→个人资料”查看。
+以后在项目根目录重启后端可运行：
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -Restart
+前端在 frontend 目录运行 npm run dev。

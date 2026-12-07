@@ -1,0 +1,33 @@
+禾风集 MySQL 连接排查记录
+日期：2026-11-02（北京时间）
+
+处理结果
+MySQL84 已通过 Windows 正常管理员授权启动，Running，3306 已监听。
+使用项目原有 hefengji_app 账号连接 127.0.0.1:3306 成功，服务版本 8.4.9。
+he_feng_ji 数据库现有 users 和 login_sessions 两张表，users 可读，当前1条注册记录。
+本次没有修改数据库密码、删除数据文件或重装 MySQL。
+
+本机证据
+2026-11-02 12:05:53：Windows Application 日志1000/1005，mysqld.exe 异常退出。
+异常代码0xC0000006，文件访问错误0xC000026E。
+Microsoft NTSTATUS 文档定义0xC000026E为 STATUS_VOLUME_DISMOUNTED（卷卸载后仍尝试访问）。
+2026-11-02 12:05:56：System 日志7034，MySQL84 意外停止。
+原终端未提升管理员权限，直接 Start-Service 无权打开服务；正常管理员授权后启动成功。
+服务配置指向 D:\Develop\MySQL Server 8.4\bin\mysqld.exe，文件存在；配置中的 basedir 与之相符。
+数据目录仍为 C:\ProgramData\MySQL\MySQL Server 8.4\Data。
+错误日志本次启动完成崩溃恢复并记录 ready for connections。
+当前查询不足以确定哪块卷为何被卸载；不能据此断言用户移动文件或硬盘已损坏。
+
+下次启动
+在项目根目录执行：
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-MySQL.ps1
+服务停止时会请求 Windows 管理员授权；在系统授权窗口选择“是”。
+服务已运行时不会重复请求授权。
+启动结果记录在 backend/target/mysql-diagnostics/start-result.json，不含数据库密码。
+
+新增后台的数据库升级状态
+当前真实库还只有旧的两张表。admin_accounts、admin_sessions、shop_products、site_content 尚未建表。
+原应用账号仅有 SELECT/INSERT/UPDATE/DELETE，无 CREATE 权限。
+要启用新后台，请从项目根目录运行 scripts/Start-Backend.ps1，按提示在本机输入 MySQL root 密码补齐表。
+管理员 wjx2532 仍需在补齐表且后端成功启动后，按私密配置自动创建。
+请不要把 MySQL root 密码发送到聊天中。
