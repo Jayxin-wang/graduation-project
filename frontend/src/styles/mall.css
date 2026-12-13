@@ -2,7 +2,7 @@
  * 全站设计令牌：调色、字体统一在这里维护，组件样式通过 var() 引用。
  * --paper 是页面底色，--green 系列负责品牌与主要操作，--orange 用于价格强调。
  */
-/* 文件阅读顺序：主题变量 → 页头与横幅 → 分类/商品 → 抽屉/弹窗 → 响应式断点。
+/* 文件阅读顺序：主题变量 → 页头与横幅 → 商品浏览 → 抽屉/弹窗 → 响应式断点。
  * 页面结构在 views/Mall.vue；修改颜色优先改变量，修改排列再找对应 class。
  */
 :root {
@@ -74,13 +74,22 @@ img { display: block; max-width: 100%; }
 .account-avatar.is-user { border-color: #b9c9ae; border-radius: 50%; background: #e8efe1; color: var(--green); font-size: 12px; font-weight: 700; }
 .account-label { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 主导航：active 类负责当前分类的文字颜色和底部指示线。 */
-.main-nav { border-top: 1px solid #e9e9df; border-bottom: 1px solid #e9e9df; background: rgba(255,255,255,.43); }
-.nav-inner { height: 42px; max-width: 1440px; margin: 0 auto; padding: 0 6.2%; display: flex; align-items: center; gap: 40px; }
-.nav-link { height: 100%; display: flex; align-items: center; color: #62685e; font-size: 12px; position: relative; white-space: nowrap; transition: color .2s; }
+/* 主导航滚到视口顶部后吸顶，分类链接在窄屏上可横向滑动。 */
+.mall-page { --mall-nav-row-height: 44px; --mall-nav-height: var(--mall-nav-row-height); }
+.main-nav { position: sticky; top: 0; z-index: 7; border-top: 1px solid #e9e9df; border-bottom: 1px solid #e9e9df; background: #f9f9f5; }
+.nav-inner { height: calc(var(--mall-nav-row-height) - 2px); padding-inline: max(6.2%, calc((100% - 1440px) / 2 + 6.2%)) 6.2%; display: flex; align-items: center; }
+.nav-links { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; gap: 40px; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.main-nav.is-stuck .nav-links { gap: clamp(16px, calc(8vw - 72px), 40px); }
+.nav-link { flex: 0 0 auto; height: 100%; display: flex; align-items: center; color: #62685e; font-size: 12px; position: relative; white-space: nowrap; transition: color .2s; }
 .nav-link:hover, .nav-link.active { color: var(--green-dark); }
-.nav-link.active::after { content: ""; position: absolute; height: 2px; background: var(--green); bottom: -1px; left: 0; right: 0; }
-.nav-note { margin-left: auto; color: #858a7d; font-size: 10px; white-space: nowrap; }
+.nav-link.active::after { content: ""; position: absolute; height: 2px; background: var(--green); bottom: 0; left: 0; right: 0; }
+.nav-tools { display: flex; align-items: center; flex: 0 0 auto; }
+.nav-search { width: clamp(165px, 15vw, 256px); height: 30px; margin-left: 16px; padding-left: 8px; }
+.nav-search svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.nav-search input { padding: 0 7px; }
+.nav-search button { height: 22px; padding: 0 10px; white-space: nowrap; }
+.nav-note { margin-left: 18px; color: #858a7d; font-size: 10px; white-space: nowrap; }
 .nav-spark { color: #a17839; margin-right: 5px; }
 
 /*
@@ -123,49 +132,18 @@ img { display: block; max-width: 100%; }
 .trust-season strong { font-size: 11px; font-weight: 600; }
 .season-sun { position: absolute; right: 0; top: 2px; color: #c29044; font-size: 23px; }
 
-/* 商品浏览区：限制最大内容宽度，分类和商品共用统一左右边距。 */
-.categories-section, .products-section { max-width: 1190px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
-.categories-section { padding-top: 55px; padding-bottom: 43px; }
+/* 商品浏览区：限制内容宽度并统一左右边距。 */
+.products-section { max-width: 1190px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .section-kicker { margin: 0 0 7px; color: #89907d; font-size: 9px; font-weight: 600; letter-spacing: 1.15px; }
 .section-heading h2, .newsletter h2 { margin: 0; color: #29362a; font-size: 23px; font-weight: 600; letter-spacing: 0; }
-.text-link { padding-bottom: 4px; color: #6a7564; font-size: 10px; white-space: nowrap; }
-.text-link span { margin-left: 7px; color: var(--orange); font-size: 14px; }
-/* 分类入口以等宽网格排列；selected 状态由 Mall.vue 的 activeCategory 状态切换。 */
-.category-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-top: 23px; }
-.category-item { min-height: 118px; border: 1px solid #e6e8de; border-radius: 3px; background: rgba(255,255,255,.58); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 9px; color: #555d51; font-size: 11px; cursor: pointer; transition: border-color .18s,background .18s,transform .18s; }
-.category-item:hover { transform: translateY(-2px); border-color: #b8c5ae; }
-.category-item.selected { border-color: var(--green); background: #f2f5ed; color: var(--green-dark); }
-.category-illustration { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; font-size: 25px; }
-.category-all { background: #e9eddf; color: #668053; font-size: 24px; }
-.category-veg { background: #e9efe1; }
-.category-fruit { background: #f7ebe0; }
-.category-grain { background: #f4efd9; }
-.category-mushroom { background: #f1e9df; }
-.category-meat { background: #f3e7e2; }
-.category-seafood { background: #e5eef0; }
-.category-dairy { background: #edf0e4; }
-.category-tea { background: #e8efe2; }
-.category-gift { background: #f4e8de; }
 
 /*
  * 商品列表由 Mall.vue 中的商品筛选和渲染逻辑驱动。
  * product-visual 固定图片比例，product-info 固定内容内边距，避免商品名称
  * 长短不同导致网格抖动；桌面四列、中屏三列、手机两列。
  */
-.products-section { padding-top: 11px; padding-bottom: 56px; scroll-margin-top: 56px; }
-/*
- * 商品区吸顶分类导航：使用 sticky 让分类栏在商品列表滚动期间贴住视口顶部。
- * 导航铺满视口宽度，桌面端将所有分类均分为等宽列；手机端改为可横向滑动的单行。
- */
-.sticky-category-nav { position: sticky; top: 0; z-index: 7; width: 100%; border-top: 1px solid #e6e9df; border-bottom: 1px solid #e0e5db; background: rgba(251,252,247,.96); box-shadow: 0 4px 13px rgba(36,53,37,.08); backdrop-filter: blur(8px); }
-.sticky-category-list { width: 100%; max-width: none; min-height: 54px; margin: 0 auto; padding: 0 14px; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: stretch; overflow-x: auto; scrollbar-width: none; }
-.sticky-category-list::-webkit-scrollbar { display: none; }
-.sticky-category-button { position: relative; min-width: 0; padding: 0 5px; border: 0; background: transparent; color: #7c8476; font-size: 12px; white-space: nowrap; text-align: center; cursor: pointer; transition: color .18s,background .18s; }
-.sticky-category-button::after { content: ""; position: absolute; right: 25%; bottom: 0; left: 25%; height: 2px; background: var(--green); opacity: 0; transform: scaleX(.45); transition: opacity .18s,transform .18s; }
-.sticky-category-button:hover, .sticky-category-button.is-active { color: var(--green-dark); }
-.sticky-category-button.is-active { font-weight: 600; }
-.sticky-category-button.is-active::after { opacity: 1; transform: scaleX(1); }
+.products-section { padding-top: 11px; padding-bottom: 56px; scroll-margin-top: var(--mall-nav-height); }
 .product-heading { margin-bottom: 21px; }
 .section-subtitle { margin: 7px 0 0; color: #858a7e; font-size: 10px; }
 .product-tools { display: flex; align-items: center; gap: 16px; }
@@ -351,17 +329,17 @@ img { display: block; max-width: 100%; }
 /* 平板断点：压缩页头/导航空隙，商品卡片改为三列。 */
 @media (max-width: 900px) {
   .site-header { padding: 0 4%; grid-template-columns: auto minmax(190px,1fr) auto; gap: 17px; }
-  .nav-inner { padding: 0 4%; gap: 29px; }
+  .nav-inner { padding-inline: 4%; }
+  .nav-links { gap: 29px; }
   .nav-note { display: none; }
   .hero-content { padding-left: 7%; }
   .hero-note { left: 7%; }
   .trust-strip { padding: 15px 5%; }
   .trust-item small { white-space: normal; max-width: 125px; }
-  .category-list { gap: 9px; }
   .product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .origin-copy { padding-left: 8%; }
 }
-/* 手机断点：页头分两行，分类三列、商品两列，故事区与表单纵向堆叠。 */
+/* 手机断点：页头分两行，商品两列，故事区与表单纵向堆叠。 */
 @media (max-width: 640px) {
   .announcement { justify-content: flex-start; padding-left: 17px; font-size: 10px; }
   .announcement a { right: 16px; font-size: 10px; }
@@ -372,14 +350,14 @@ img { display: block; max-width: 100%; }
   .header-icon { font-size: 9px; }
   .header-icon svg { width: 19px; height: 19px; }
   .account-avatar { width: 27px; height: 27px; }
-  .search-form { grid-column: 1 / -1; grid-row: 2; }
-  .main-nav { overflow-x: auto; scrollbar-width: none; }
-  .main-nav::-webkit-scrollbar { display: none; }
-  .nav-inner { width: max-content; height: 39px; padding: 0 17px; gap: 27px; }
+  .site-header > .search-form { grid-column: 1 / -1; grid-row: 2; }
+  .mall-page { --mall-nav-row-height: 41px; --mall-nav-search-row-height: 40px; --mall-nav-height: calc(var(--mall-nav-row-height) + var(--mall-nav-search-row-height)); }
+  .nav-inner { padding-inline: 17px; }
+  .nav-links, .main-nav.is-stuck .nav-links { gap: 27px; }
+  .nav-tools { display: none; }
+  .main-nav.is-stuck .nav-tools { position: absolute; inset: 100% 0 auto; display: flex; height: var(--mall-nav-search-row-height); padding-inline: 17px; border-bottom: 1px solid #e9e9df; background: #f9f9f5; }
+  .nav-search { width: 100%; margin: 0; }
   .nav-link { font-size: 11px; }
-  .sticky-category-list { min-height: 43px; padding: 0 17px; display: flex; justify-content: flex-start; gap: 21px; }
-  .sticky-category-button { min-width: max-content; padding: 0 1px; font-size: 10px; }
-  .sticky-category-button::after { right: 0; left: 0; }
   .hero { min-height: 420px; height: 110vw; max-height: 520px; }
   .hero-image { object-position: 58% center; }
   .hero-shade { background: linear-gradient(90deg, rgba(24,42,29,.78), rgba(29,49,32,.42) 76%, rgba(20,39,28,.19)), linear-gradient(0deg, rgba(23,37,25,.31), transparent 40%); }
@@ -401,13 +379,8 @@ img { display: block; max-width: 100%; }
   .trust-season { padding-right: 21px; }
   .trust-season strong { font-size: 10px; }
   .season-sun { font-size: 18px; }
-  .categories-section, .products-section { padding-left: 17px; padding-right: 17px; }
-  .products-section { scroll-margin-top: 45px; }
-  .categories-section { padding-top: 39px; padding-bottom: 32px; }
+  .products-section { padding-left: 17px; padding-right: 17px; }
   .section-heading h2 { font-size: 20px; }
-  .category-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 18px; }
-  .category-item { min-height: 95px; gap: 6px; font-size: 10px; }
-  .category-illustration { width: 40px; height: 40px; font-size: 21px; }
   .product-heading { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 15px; }
   .product-tools { width: 100%; justify-content: space-between; }
   .product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 9px; }

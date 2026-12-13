@@ -33,6 +33,13 @@ const router = createRouter({
     if (to.name === 'account' && ['#account-sections', '#account-content'].includes(to.hash)) {
       return { el: '#account-sections', top: 16, behavior: 'instant' };
     }
+    if (to.name === 'mall' && to.hash === '#products') {
+      const products = document.getElementById('products');
+      if (products) {
+        const top = Number.parseFloat(getComputedStyle(products).scrollMarginTop);
+        return { el: products, top, behavior: 'smooth' };
+      }
+    }
     if (to.hash) return { el: to.hash, behavior: 'smooth' };
     if (to.path !== from.path) return { top: 0, behavior: 'instant' };
     return false;

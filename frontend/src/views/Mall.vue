@@ -22,8 +22,19 @@ import { openCheckout } from "../stores/checkout.js";
 import AiAssistant from "../components/AiAssistant.vue";
 // 商品、收藏与购物袋共用数据，保证商城和个人中心实时同步。
 
-// 分类配置：name 与商品 category 匹配，label 是显示文字，className 用于配色。
-const categories = [ { name: "全部", label: "全部好物", icon: "✳", className: "all" }, { name: "蔬菜", label: "新鲜蔬菜", icon: "🥬", className: "veg" }, { name: "水果", label: "时令水果", icon: "🍎", className: "fruit" }, { name: "粮油", label: "粮油杂粮", icon: "🌾", className: "grain" }, { name: "菌菇", label: "山野菌菇", icon: "🍄", className: "mushroom" }, { name: "禽蛋鲜肉", label: "禽蛋鲜肉", icon: "🥚", className: "meat" }, { name: "川海生鲜", label: "川海生鲜", icon: "🦐", className: "seafood" }, { name: "乳制鲜品", label: "乳制鲜品", icon: "🥛", className: "dairy" }, { name: "清野芳集", label: "清野芳集", icon: "🍵", className: "tea" }, { name: "礼盒", label: "产地礼盒", icon: "🎁", className: "gift" }, ];
+// 分类名称与后端商品目录匹配；label 用于商城分类快捷导航。
+const categories = [
+  { name: "全部", label: "全部好物" },
+  { name: "蔬菜", label: "新鲜蔬菜" },
+  { name: "水果", label: "时令水果" },
+  { name: "粮油", label: "粮油杂粮" },
+  { name: "菌菇", label: "山野菌菇" },
+  { name: "禽蛋鲜肉", label: "禽蛋鲜肉" },
+  { name: "川海生鲜", label: "川海生鲜" },
+  { name: "乳制鲜品", label: "乳制鲜品" },
+  { name: "清野芳集", label: "清野芳集" },
+  { name: "礼盒", label: "产地礼盒" },
+];
 // 协议内容作为弹窗数据维护，登录、注册页面共用同一个 Element Plus 对话框。
 const terms = { title: "《禾风集用户协议》", date: "生效日期：2026 年 10 月 30 日", intro: "欢迎您使用禾风集平台服务。在注册、登录、使用禾风集网站 / 小程序（以下简称“本平台”）前，请仔细阅读本《用户协议》。您点击“同意”、注册账号、浏览、下单使用平台服务，即代表您已阅读、理解并同意接受本协议全部条款约束。", sections: [ { title: "一、服务说明", items: ["禾风集是面向农户与消费者的农产品线上商城平台，提供农产品展示、在线选购、订单管理、留言咨询等服务。", "本平台仅为交易信息展示与撮合载体，商品货源、品质、发货售后由入驻农户 / 商家负责。", "本平台为毕业设计项目，不具备经营性资质，平台所有交易仅为演示功能，不产生真实资金流转、真实发货。"] }, { title: "二、用户注册与账号", items: ["用户注册时需要提供手机号、昵称等信息，用户保证所填写信息真实、有效。", "账号仅限本人使用，不得转借、出租、出售账号；因账号保管不当造成的损失由用户自行承担。", "用户可以自行修改账号信息、注销账号；注销后平台会按隐私政策清理对应数据。", "一个手机号仅可注册一个账号。"] }, { title: "三、用户行为规范", intro: "用户使用本平台时，不得进行以下行为：", items: ["发布虚假、侵权、色情、暴力、违法违规的文字、图片；", "恶意刷单、恶意差评、骚扰其他用户；", "攻击平台、爬取数据、篡改页面、干扰系统正常运行；", "侵犯他人肖像权、著作权、商标权等合法权益。若用户违反约定，平台有权限制、封禁账号，删除违规内容。"] }, { title: "四、商品与订单规则（毕设演示）", items: ["平台商品价格、库存仅为演示数据，不代表真实售价与现货。", "用户提交订单仅为前端演示，不构成真实买卖合同，无实际支付、发货、退款流程。", "如为真实商用版本，商家需要对商品质量、售后负责；本项目不处理真实纠纷。"] }, { title: "五、知识产权", items: ["平台页面布局、代码、设计、文案版权归项目开发者所有。", "用户上传的图片、文字，用户保证拥有使用权；平台仅在本平台内展示，不做其他用途。", "未经许可，禁止复制、盗用禾风集平台设计与代码。"] }, { title: "六、免责声明", items: ["本系统为高校毕业设计作品，仅供教学演示，不用于商业运营。", "因网络故障、服务器异常导致页面无法访问、数据丢失，平台不承担赔偿责任。", "用户在平台内产生的留言、交易信息，由发布人自行负责。"] }, { title: "七、协议修改", intro: "我们有权根据需要修改本协议，修改后在平台页面公示，继续使用即视为接受更新后的协议。" }, { title: "八、其他", items: ["本协议受中华人民共和国相关法律约束。", "如对协议有疑问，可通过平台留言联系开发者。"] }, ], };
 const privacy = { title: "《禾风集隐私政策》", date: "生效日期：2026 年 10 月 30 日", intro: "本隐私政策说明禾风集如何收集、使用、存储、保护您的个人信息，和《用户协议》一并阅读。本项目为毕业设计演示系统，严格遵循最小必要原则收集信息。", sections: [ { title: "一、适用范围", intro: "本政策适用于禾风集农产品商城平台所有用户。" }, { title: "二、我们收集哪些信息、用来干嘛", items: ["账号注册信息（手机号、昵称）用途：账号登录、身份校验、找回密码、区分用户购物车、订单数据。", "用户头像（可选）用途：个人主页展示，用户可自主不上传。", "订单、购物车数据用途：保存你选择的商品、演示订单流程。", "留言内容用途：展示咨询、反馈信息。", "系统日志（可选）访问时间、设备类型，用于排查系统 bug，不追踪用户额外行为。"], note: "我们不会收集身份证、银行卡、位置、通讯录等敏感信息。" }, { title: "三、信息如何使用", items: ["仅用于实现商城基础功能：登录、购物车、订单、留言；", "不会向第三方出售、出租你的个人信息；", "不会用于广告推送。"] }, { title: "四、信息存储与安全", items: ["用户数据存储在项目演示服务器，采用基础加密方式保存；", "本项目是毕设演示，安全等级仅满足教学展示，不适合正式商用；", "账号注销后，我们会删除该用户对应的个人信息、购物车、订单记录。"] }, { title: "五、用户权利", items: ["查询：你可以查看自己的个人资料；", "修改：可以修改昵称、头像；", "删除：可以申请注销账号，清除个人数据；", "撤回同意：你停止使用平台，即视为撤回授权。"] }, { title: "六、信息共享", intro: "除法律要求外，本平台不会把你的个人信息共享给任何第三方。" }, { title: "七、未成年人", intro: "本平台面向普通用户，如为未成年人，请在监护人同意下使用。" }, { title: "八、政策更新", intro: "隐私政策更新后，会在平台页面展示，继续使用代表同意新版本。" }, { title: "九、联系我们", intro: "如有隐私相关疑问，可通过平台留言反馈。" }, ], };
@@ -41,6 +52,8 @@ const loginMethod = ref("password");
 const agreementOpen = ref(false);
 const activeDocument = ref(terms);
 const floatVisible = ref(false);
+const siteHeader = ref(null);
+const navStuck = ref(false);
 const newsletterEmail = ref("");
 // 页面共用后端确认的登录身份，个人中心不再使用登录弹窗。
 const router = useRouter();
@@ -69,8 +82,6 @@ const hasActiveFilter = computed(() => activeCategory.value !== "全部" || Bool
 const resultSummary = computed(() => `找到 ${visibleProducts.value.length} 件好物`);
 const shippingMessage = computed(() => selectedCount.value ? "演示订单免运费，结算前可填写收货信息" : "请先勾选要结算的商品");
 function message(text, type = "success") { ElMessage({ message: text, type, duration: 2100 }); }
-/** 切换分类并对齐到商品区起点；仅切换条件，不重新加载整页。 */
-function setCategory(name, toStart = true) { activeCategory.value = name; if (toStart) document.querySelector("#products")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
 /** 将输入框文字提交为搜索条件，匹配商品名称、分类、产地和描述。 */
 function submitSearch() { query.value = searchInput.value; document.querySelector("#products")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
 function clearFilters() { activeCategory.value = "全部"; query.value = ""; searchInput.value = ""; favoritesOnly.value = false; }
@@ -106,11 +117,7 @@ function addToCart(id) {
 }
 const emptyText = "";
 const loginView = "login";
-function navClass(name) { return activeCategory.value === name ? "active" : ""; }
-function stickyClass(name) { return activeCategory.value === name ? "is-active" : ""; }
-function categoryClass(name) { return activeCategory.value === name ? "selected" : ""; }
 function favoriteClass(id) { return favorites.value.has(id) ? "is-favorite" : ""; }
-function goHome() { setCategory("全部", false); }
 /** 打开登录/注册视图；清空旧跳转目标，避免从另一个入口误跳转。 */
 function openAuth(view = "login") { loginReturnTo.value = ""; authView.value = view; if (view === "login") loginMethod.value = "password"; authOpen.value = true; }
 function openAgreement(kind) { activeDocument.value = kind === "privacy" ? privacy : terms; agreementOpen.value = true; }
@@ -319,19 +326,24 @@ async function returnAfterLogin(user) {
 }
 function submitNewsletter() { if (!newsletterEmail.value) return; message(`已为 ${newsletterEmail.value} 订阅田野来信`); newsletterEmail.value = ""; }
 // 浮球只在向下浏览超过 320 像素时出现；回到顶部仍可由游客使用。
-function handleScroll() { floatVisible.value = window.scrollY > 320; }
+function handleScroll() {
+  floatVisible.value = window.scrollY > 320;
+  navStuck.value = !!siteHeader.value && siteHeader.value.getBoundingClientRect().bottom <= 0;
+}
 function scrollToTop() { window.scrollTo({ top: 0, behavior: "smooth" }); }
 function handleEscape(event) { if (event.key !== "Escape") return; if (agreementOpen.value) agreementOpen.value = false; else if (authOpen.value) authOpen.value = false; else if (drawerOpen.value) drawerOpen.value = false; }
 // 商城被缓存时暂停滚动监听与验证码计时，回到商城时再恢复。
 function stopMallListeners() {
   window.clearInterval(codeTimer);
   window.removeEventListener("scroll", handleScroll);
+  window.removeEventListener("resize", handleScroll);
   document.removeEventListener("keydown", handleEscape);
 }
 // KeepAlive 恢复页面时重新监听事件；离开时清理，避免重复计时和重复响应。
 onActivated(() => {
   loadCatalog();
   window.addEventListener("scroll", handleScroll, { passive: true });
+  window.addEventListener("resize", handleScroll);
   document.addEventListener("keydown", handleEscape);
   handleScroll();
   codeClock.value = Date.now();
@@ -348,21 +360,21 @@ onBeforeUnmount(stopMallListeners);
 </script>
 
 <template>
-  <div class="mall-page">
+  <div id="top" class="mall-page">
     <div class="announcement">
       <span class="announcement-mark" aria-hidden="true"></span>
       <p>{{ siteContent.announcement }}</p>
       <RouterLink :to="{ name: 'mall', hash: '#products' }">去逛逛 <span aria-hidden="true">↗</span></RouterLink>
     </div>
     <!-- 页头：品牌、搜索、用户头像菜单与购物袋入口。 -->
-    <header class="site-header">
+    <header ref="siteHeader" class="site-header">
       <RouterLink class="brand" :to="{ name: 'mall', hash: '#top' }" aria-label="禾风集首页"
         ><span class="brand-symbol" aria-hidden="true"
           ><svg viewBox="0 0 40 40" fill="none">
             <path d="M20 34V15m0 8c-7 0-11-4-11-10 6 0 10 3 11 8m0-2c0-7 4-12 11-13 0 7-4 12-11 13Zm-7 15c1-5 4-8 7-10 3 2 6 5 7 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span
         ><span class="brand-name">禾风集<span>HE FENG JI</span></span></RouterLink
       >
-      <form class="search-form" role="search" @submit.prevent="submitSearch">
+      <form class="search-form" role="search" aria-label="页头商品搜索" @submit.prevent="submitSearch">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="10.8" cy="10.8" r="6.8"></circle>
           <path d="m16 16 4.5 4.5"></path></svg
@@ -392,13 +404,47 @@ onBeforeUnmount(stopMallListeners);
         <AccountMenu @login="openAuth()" />
       </div>
     </header>
-    <nav class="main-nav" aria-label="主导航">
+    <nav class="main-nav" :class="{ 'is-stuck': navStuck }" aria-label="主导航">
       <div class="nav-inner">
-        <RouterLink class="nav-link active" :to="{ name: 'mall', hash: '#top' }" @click="goHome">商城首页</RouterLink><RouterLink v-for="item in categories.slice(1)" :key="item.name" class="nav-link" :to="{ name: 'mall', hash: '#products' }" :class="{ active: activeCategory === item.name }" @click="setCategory(item.name)">{{ item.label }}</RouterLink
-        ><span class="nav-note"><span class="nav-spark">✳</span> 源头直采 · 当日新鲜</span>
+        <div class="nav-links">
+          <RouterLink
+            class="nav-link"
+            :class="{ active: activeCategory === '全部' && !navStuck }"
+            :to="{ name: 'mall', hash: '#top' }"
+            :aria-current="activeCategory === '全部' && !navStuck ? 'page' : undefined"
+            @click="activeCategory = '全部'"
+          >商城首页</RouterLink>
+          <RouterLink
+            class="nav-link"
+            :class="{ active: activeCategory === '全部' }"
+            :to="{ name: 'mall', hash: '#products' }"
+            :aria-current="activeCategory === '全部' && navStuck ? 'page' : undefined"
+            @click="activeCategory = '全部'"
+          >全部商品</RouterLink>
+          <RouterLink
+            v-for="item in categories.slice(1)"
+            :key="item.name"
+            class="nav-link"
+            :class="{ active: activeCategory === item.name }"
+            :to="{ name: 'mall', hash: '#products' }"
+            :aria-current="activeCategory === item.name ? 'page' : undefined"
+            @click="activeCategory = item.name"
+          >{{ item.label }}</RouterLink>
+        </div>
+        <div class="nav-tools">
+          <form v-if="navStuck" class="search-form nav-search" role="search" aria-label="导航商品搜索" @submit.prevent="submitSearch">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <input v-model="searchInput" type="search" placeholder="搜一搜当季好物" autocomplete="off" aria-label="搜索商品" @input="!searchInput && clearFilters()" />
+            <button type="submit">搜索</button>
+          </form>
+          <span class="nav-note"><span class="nav-spark">✳</span> 源头直采 · 当日新鲜</span>
+        </div>
       </div>
     </nav>
-    <main id="top">
+    <main>
       <div v-if="catalogError" class="catalog-notice" role="status">{{ catalogError }} <button type="button" :disabled="catalogLoading" @click="loadCatalog">重新连接</button></div>
       <section class="hero" aria-labelledby="hero-title">
         <img class="hero-image" src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88" alt="阳光下层叠的田野与农田" />
@@ -429,89 +475,65 @@ onBeforeUnmount(stopMallListeners);
         <span class="trust-divider"></span>
         <div class="trust-season"><span>本季节气</span><strong>霜降 · 柿红稻黄</strong><span class="season-sun">☼</span></div>
       </section>
-      <section class="categories-section" aria-labelledby="category-title">
-        <div class="section-heading compact-heading">
+      <section class="products-section" id="products" aria-labelledby="products-title">
+        <div class="section-heading product-heading">
           <div>
-            <p class="section-kicker">SHOP BY HARVEST</p>
-            <h2 id="category-title">逛逛田野好物</h2>
+            <p class="section-kicker">PICKED THIS WEEK</p>
+            <h2 id="products-title">这一季，正好吃</h2>
+            <p class="section-subtitle">跟着时令吃，每一口都是刚刚好的鲜。</p>
           </div>
-          <RouterLink class="text-link" :to="{ name: 'mall', hash: '#products' }">全部分类 <span aria-hidden="true">↗</span></RouterLink>
+          <div class="product-tools">
+            <label class="sort-control"
+              ><span>排序</span
+              ><select v-model="sortBy">
+                <option value="featured">精选推荐</option>
+                <option value="price-asc">价格从低到高</option>
+                <option value="price-desc">价格从高到低</option>
+              </select></label
+            ><button class="filter-toggle" :class="{ active: favoritesOnly }" type="button" @click="toggleFavoritesOnly"><span class="filter-heart">♡</span>只看收藏</button>
+          </div>
         </div>
-        <div class="category-list" role="group" aria-label="商品分类筛选">
-          <button v-for="item in categories" :key="item.name" class="category-item" :class="{ selected: activeCategory === item.name }" type="button" @click="setCategory(item.name)">
-            <span class="category-illustration" :class="`category-${item.className}`">{{ item.icon }}</span
-            ><span>{{ item.label }}</span>
-          </button>
+        <div v-if="hasActiveFilter" class="active-filter-row">
+          <span>{{ resultSummary }}</span
+          ><button type="button" @click="clearFilters">清除筛选 ×</button>
+        </div>
+        <div v-if="visibleProducts.length" class="product-grid">
+          <article v-for="product in visibleProducts" :key="product.id" class="product-card">
+            <div class="product-visual">
+              <!-- 图片和名称使用原生路由链接；收藏和加购按钮保留各自操作。 -->
+              <RouterLink class="product-image-link" :to="{ name: 'product-detail', params: { id: product.id } }" :aria-label="`查看${product.name}的商品详情`">
+                <img :src="product.image" :alt="product.name" loading="lazy" />
+              </RouterLink><span class="product-badge">{{ product.badge }}</span
+              ><button class="favorite-button" :class="favoriteClass(product.id)" type="button" @click="toggleFavorite(product.id)" :aria-label="`收藏${product.name}`">
+                {{ favorites.has(product.id) ? '♥' : '♡' }}
+              </button>
+            </div>
+            <div class="product-info">
+              <span class="product-origin">{{ product.origin }}</span>
+              <h3 class="product-title"><RouterLink :to="{ name: 'product-detail', params: { id: product.id } }">{{ product.name }}</RouterLink></h3>
+              <p class="product-description">{{ product.description }}</p>
+              <div class="product-buy-row">
+                <div class="product-price">
+                  <span>¥</span>{{ product.price.toFixed(2) }}
+                  <small>{{ product.unit }}</small>
+                </div>
+                <button class="add-button" :class="{ disabled: isOwnProduct(product.id) }" type="button" :disabled="isOwnProduct(product.id)" @click="addToCart(product.id)"
+                  :aria-label="isOwnProduct(product.id) ? '农户不能购买自家商品' : '加入购物袋'" :title="isOwnProduct(product.id) ? '农户不能购买自己的商品' : '加入购物袋'">+</button>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div v-else class="empty-state">
+          <span>⌕</span><strong>没有找到这份田野好物</strong>
+          <p>换个关键词，或看看其他分类。</p>
+          <button type="button" @click="clearFilters">查看全部商品</button>
+        </div>
+        <div class="more-products">
+          <span></span>
+          <p>好物持续上新，下一季再见</p>
+          <span></span>
         </div>
       </section>
-      <div class="products-region">
-        <nav class="sticky-category-nav" aria-label="商品分类快捷导航">
-          <div class="sticky-category-list">
-            <button v-for="item in categories" :key="item.name" class="sticky-category-button" :class="stickyClass(item.name)" type="button" @click="setCategory(item.name, true)">
-              {{ item.label }}
-            </button>
-          </div>
-        </nav>
-        <section class="products-section" id="products" aria-labelledby="products-title">
-          <div class="section-heading product-heading">
-            <div>
-              <p class="section-kicker">PICKED THIS WEEK</p>
-              <h2 id="products-title">这一季，正好吃</h2>
-              <p class="section-subtitle">跟着时令吃，每一口都是刚刚好的鲜。</p>
-            </div>
-            <div class="product-tools">
-              <label class="sort-control"
-                ><span>排序</span
-                ><select v-model="sortBy">
-                  <option value="featured">精选推荐</option>
-                  <option value="price-asc">价格从低到高</option>
-                  <option value="price-desc">价格从高到低</option>
-                </select></label
-              ><button class="filter-toggle" :class="{ active: favoritesOnly }" type="button" @click="toggleFavoritesOnly"><span class="filter-heart">♡</span>只看收藏</button>
-            </div>
-          </div>
-          <div v-if="hasActiveFilter" class="active-filter-row">
-            <span>{{ resultSummary }}</span
-            ><button type="button" @click="clearFilters">清除筛选 ×</button>
-          </div>
-          <div v-if="visibleProducts.length" class="product-grid">
-            <article v-for="product in visibleProducts" :key="product.id" class="product-card">
-              <div class="product-visual">
-                <!-- 图片和名称使用原生路由链接；收藏和加购按钮保留各自操作。 -->
-                <RouterLink class="product-image-link" :to="{ name: 'product-detail', params: { id: product.id } }" :aria-label="`查看${product.name}的商品详情`">
-                  <img :src="product.image" :alt="product.name" loading="lazy" />
-                </RouterLink><span class="product-badge">{{ product.badge }}</span
-                ><button class="favorite-button" :class="favoriteClass(product.id)" type="button" @click="toggleFavorite(product.id)" :aria-label="`收藏${product.name}`">
-                  {{ favorites.has(product.id) ? '♥' : '♡' }}
-                </button>
-              </div>
-              <div class="product-info">
-                <span class="product-origin">{{ product.origin }}</span>
-                <h3 class="product-title"><RouterLink :to="{ name: 'product-detail', params: { id: product.id } }">{{ product.name }}</RouterLink></h3>
-                <p class="product-description">{{ product.description }}</p>
-                <div class="product-buy-row">
-                  <div class="product-price">
-                    <span>¥</span>{{ product.price.toFixed(2) }}
-                    <small>{{ product.unit }}</small>
-                  </div>
-                  <button class="add-button" :class="{ disabled: isOwnProduct(product.id) }" type="button" :disabled="isOwnProduct(product.id)" @click="addToCart(product.id)"
-                    :aria-label="isOwnProduct(product.id) ? '农户不能购买自家商品' : '加入购物袋'" :title="isOwnProduct(product.id) ? '农户不能购买自己的商品' : '加入购物袋'">+</button>
-                </div>
-              </div>
-            </article>
-          </div>
-          <div v-else class="empty-state">
-            <span>⌕</span><strong>没有找到这份田野好物</strong>
-            <p>换个关键词，或看看其他分类。</p>
-            <button type="button" @click="clearFilters">查看全部商品</button>
-          </div>
-          <div class="more-products">
-            <span></span>
-            <p>好物持续上新，下一季再见</p>
-            <span></span>
-          </div>
-        </section>
-      </div>
       <section class="origin-band" aria-label="产地故事">
         <div class="origin-image">
           <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=85" alt="清晨的农田和远山" loading="lazy" />
