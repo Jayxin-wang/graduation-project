@@ -15,6 +15,8 @@ public class ShopOrderController {
     OrderDtos.Capabilities capabilities() { return new OrderDtos.Capabilities(true, "mock-orders-v1"); }
     @PostMapping
     OrderDtos.OrderView create(@AuthenticationPrincipal AuthDtos.UserView user, @Valid @RequestBody OrderDtos.CreateRequest body) { return service.create(user, body); }
+    @PostMapping("/buy-now")
+    OrderDtos.OrderView buyNow(@AuthenticationPrincipal AuthDtos.UserView user, @Valid @RequestBody OrderDtos.CreateRequest body) { return service.buyNow(user, body); }
     @GetMapping
     OrderDtos.PageView list(@AuthenticationPrincipal AuthDtos.UserView user, @RequestParam(defaultValue = "ALL") String status,
                             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) { return service.list(user, status, page, size); }

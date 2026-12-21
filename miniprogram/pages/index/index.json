@@ -1,0 +1,7 @@
+{
+  "enablePullDownRefresh": true,
+  "navigationBarTitleText": "禾风集",
+  "usingComponents": {
+    "product-card": "/components/product-card/product-card"
+  }
+}

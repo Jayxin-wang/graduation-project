@@ -1,0 +1,30 @@
+<view class="page search-page">
+  <view class="search-input-row">
+    <view class="search-icon">
+    </view>
+    <input class="search-input" value="{{keyword}}" placeholder="搜索商品、产地或分类" confirm-type="search" bindinput="onInput" bindconfirm="onSearch" />
+    <text wx:if="{{keyword}}" class="clear-button" bindtap="clearKeyword">×</text>
+    <text class="search-submit" bindtap="onSearch">搜索</text>
+  </view>
+  <view wx:if="{{!searched}}" class="tips-card card">
+    <text class="tips-title">大家都在找</text>
+    <view class="hot-row">
+      <text bindtap="onHotTap" data-value="水果">当季水果</text>
+      <text bindtap="onHotTap" data-value="菌菇">山野菌菇</text>
+      <text bindtap="onHotTap" data-value="新米">秋收新米</text>
+    </view>
+  </view>
+  <view class="section-title-row">
+    <text class="section-title">{{searched ? '搜索结果' : '精选好物'}}</text>
+    <text class="result-count">{{results.length}} 件</text>
+  </view>
+  <view wx:if="{{results.length}}" class="product-grid">
+    <block wx:for="{{results}}" wx:key="id">
+      <product-card product="{{item}}" bind:tapproduct="onProductTap" bind:favorite="onFavorite" />
+    </block>
+  </view>
+  <view wx:else class="empty-state">
+    <text class="empty-icon">⌕</text>
+    <text>没有找到相关好物</text>
+  </view>
+</view>

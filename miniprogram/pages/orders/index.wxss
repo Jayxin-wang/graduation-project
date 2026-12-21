@@ -1,0 +1,21 @@
+.orders-page { padding-top: 24rpx; }
+.page-heading { margin-bottom: 30rpx; }
+.orders-empty-icon { display: block; width: 72rpx; height: 72rpx; margin: 0 auto 20rpx; opacity: .72; }
+.status-tabs { margin: 0 -32rpx 24rpx; padding: 0 32rpx; white-space: nowrap; }
+.status-tab { display: inline-block; margin-right: 30rpx; padding-bottom: 15rpx; color: var(--muted); font-size: 25rpx; }
+.status-tab.active { border-bottom: 5rpx solid var(--green); color: var(--green); font-weight: 600; }
+.order-card { margin-bottom: 20rpx; padding: 24rpx; }
+.order-top, .order-bottom { display: flex; align-items: center; justify-content: space-between; }
+.order-no { color: var(--muted); font-size: 20rpx; }
+.order-status { color: var(--green); font-size: 22rpx; }
+.goods-row { display: flex; align-items: center; padding: 23rpx 0; }
+.goods-thumb { flex: 0 0 122rpx; width: 122rpx; height: 122rpx; border-radius: 12rpx; background: #ecede8; }
+.goods-copy { flex: 1; min-width: 0; margin-left: 17rpx; }
+.goods-name, .goods-spec { display: block; }
+.goods-name { color: var(--ink); font-size: 24rpx; font-weight: 600; }
+.goods-spec { margin-top: 9rpx; color: var(--muted); font-size: 20rpx; }
+.goods-quantity { color: var(--muted); font-size: 21rpx; }
+.order-bottom { padding-top: 19rpx; border-top: 1rpx solid var(--line); }
+.total-price { color: var(--ink); font-size: 22rpx; }
+.secondary-button { display: block; width: 270rpx; margin: 30rpx auto 0; }
+.list-footer { padding: 28rpx 0; text-align: center; font-size: 24rpx; color: var(--green); }

@@ -1,0 +1,11 @@
+.search-page { padding-top: 24rpx; }
+.search-input-row { display: flex; align-items: center; height: 82rpx; padding: 0 22rpx; border: 1rpx solid var(--line); border-radius: 14rpx; background: #fff; }
+.search-input { flex: 1; height: 82rpx; margin-left: 12rpx; color: var(--ink); font-size: 26rpx; }
+.clear-button { padding: 0 14rpx; color: #adb5ac; font-size: 38rpx; }
+.search-submit { padding-left: 20rpx; border-left: 1rpx solid var(--line); color: var(--green); font-size: 24rpx; }
+.tips-card { margin-top: 24rpx; padding: 28rpx; }
+.tips-title { color: var(--ink); font-size: 27rpx; font-weight: 600; }
+.hot-row { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
+.hot-row text { padding: 12rpx 20rpx; border-radius: 24rpx; background: var(--green-soft); color: var(--green); font-size: 23rpx; }
+.section-title-row { margin-top: 42rpx; }
+.result-count { color: var(--muted); font-size: 22rpx; }

@@ -1,0 +1,131 @@
+<view class="assistant font-{{font}}">
+  <view class="masthead row">
+    <view class="avatar logo">禾</view>
+    <view class="identity">
+      <text class="title">小禾苗</text>
+      <text class="subtitle">{{catalogOnly ? '商城检索 · AI 未连接' : '禾风集 AI 助手'}}</text>
+    </view>
+    <picker mode="selector" range="{{fonts}}" value="{{font}}" bindchange="setFont">
+      <view class="font-picker row" aria-label="聊天字号，当前{{fonts[font]}}">字号 · {{fonts[font]}}<image src="/assets/icons/arrow.svg"/></view>
+    </picker>
+    <view class="reset row" bindtap="resetChat" role="button" aria-label="重新开始对话"><image src="/assets/icons/refresh.svg"/></view>
+  </view>
+  <view class="toolbar row">
+    <view wx:if="{{product}}" class="focus row">
+      <text class="ellipsis">正在咨询：{{product.name}}</text>
+      <text class="close" bindtap="leaveProduct" role="button" aria-label="结束商品咨询">×</text>
+    </view>
+    <view wx:elif="{{applied}}" class="focus row">
+      <text>已应用筛选</text><text class="remove" bindtap="clearFilters">清除</text>
+    </view>
+    <text wx:else>按你的心意，挑选田野好物</text>
+    <button class="outline filter-button" disabled="{{loading}}" bindtap="openFilters">
+      <image src="/assets/icons/filters.svg"/>{{applied ? '调整筛选' : '筛选好物'}}
+    </button>
+  </view>
+
+  <scroll-view class="chat" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{anchor}}" scroll-with-animation>
+    <view class="thread">
+      <view wx:for="{{messages}}" wx:key="id" wx:for-index="messageIndex" wx:for-item="msg" id="msg-{{msg.id}}" class="message {{msg.role === 'user' ? 'outgoing' : ''}}">
+        <view wx:if="{{msg.role === 'assistant'}}" class="avatar">禾</view>
+        <image wx:elif="{{avatar}}" class="avatar" src="{{avatar}}" mode="aspectFill" binderror="avatarError"/>
+        <view wx:else class="avatar">我</view>
+        <view class="body">
+          <view class="bubble" user-select>{{msg.content}}</view>
+          <view wx:if="{{msg.labels && msg.labels.length}}" class="labels">
+            <text wx:for="{{msg.labels}}" wx:key="*this">{{item}}</text>
+          </view>
+          <view wx:if="{{msg.count || msg.count === 0}}" class="result-count">{{msg.count ? '共找到 ' + msg.count + ' 件好物' : '暂无符合条件的商品'}}</view>
+          <view wx:for="{{msg.cards}}" wx:key="id" class="product-card" data-id="{{item.id}}" bindtap="openCard">
+            <view class="row">
+              <image wx:if="{{item.image}}" class="cover" mode="aspectFill" src="{{item.image}}" data-id="{{item.id}}" data-message="{{messageIndex}}" data-card="{{index}}" binderror="imageError"/>
+              <view wx:else class="cover placeholder"><image src="/assets/nav/assistant-active.png"/>{{item.category}}</view>
+              <view class="product-info">
+                <view class="product-name">{{item.name}}</view>
+                <view class="meta ellipsis">{{item.category}} · {{item.origin}}</view>
+                <view class="meta">{{item.rating ? item.rating + ' 分 · ' + item.reviewCount + ' 条评价' : '暂无评分'}}<text wx:if="{{item.hasProvenance}}" class="trace">可溯源</text></view>
+              </view>
+            </view>
+            <view wx:if="{{item.reason}}" class="reason">{{item.reason}}</view>
+            <view class="card-bottom row">
+              <view class="price">¥{{item.price}} <text wx:if="{{item.unit}}">/ {{item.unit}}</text></view>
+              <button class="add" catchtap="addCard" data-id="{{item.id}}" disabled="{{!!addingId || !!item.unavailable}}">{{item.unavailable || (addingId === item.id ? '加入中…' : '加入购物车')}}</button>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{loading}}" class="message">
+        <view class="avatar">禾</view><view class="bubble waiting">小禾苗正在思考<text>…</text></view>
+      </view>
+      <view wx:if="{{error}}" class="message" id="chat-error">
+        <view class="avatar">禾</view>
+        <view class="body">
+          <view class="bubble">{{error}}</view>
+          <button wx:if="{{loginNeeded}}" class="outline try-again" bindtap="login">去登录</button>
+          <button wx:else class="outline try-again" bindtap="retry">重新发送</button>
+        </view>
+      </view>
+      <view class="end-space"/>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{messages.length === 1 || product}}" class="suggestion-box">
+    <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="suggestions {{product ? 'product-suggestions' : ''}}">
+      <button wx:for="{{suggestions}}" wx:key="*this" class="outline suggestion" data-question="{{item}}" bindtap="ask" disabled="{{loading}}">{{item}}</button>
+    </scroll-view>
+  </view>
+  <view class="composer">
+    <view class="row">
+      <view class="input-wrap">
+        <textarea wx:if="{{!sheet}}" class="question" auto-height maxlength="600" value="{{input}}" placeholder="问问小禾苗…" placeholder-class="hint" confirm-type="send" show-confirm-bar="{{false}}" cursor-spacing="20" bindinput="typeQuestion" bindconfirm="submit"/>
+      </view>
+      <view class="send {{loading || !input ? 'inactive' : ''}}" role="button" aria-label="发送" aria-disabled="{{loading || !input}}" bindtap="submit"><image src="/assets/icons/arrow-white.svg"/></view>
+    </view>
+    <view class="notice">小禾苗只根据平台公开资料回答，具体商品信息以页面展示为准。</view>
+  </view>
+
+  <block wx:if="{{sheet}}">
+    <view class="scrim" bindtap="closeFilters"/>
+    <view class="sheet">
+      <view class="sheet-title row">筛选好物<text class="close" bindtap="closeFilters" role="button" aria-label="关闭筛选">×</text></view>
+      <scroll-view class="sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="fields">
+          <view class="label">商品分类</view>
+          <view class="choices categories">
+            <view wx:for="{{categories}}" wx:key="*this" class="choice {{draft.category === item || (!draft.category && !index) ? 'chosen' : ''}}" data-category="{{item}}" bindtap="setCategory">{{item}}</view>
+          </view>
+          <view class="pair row">
+            <view class="field"><view class="label">商品产地</view><input value="{{draft.origin}}" data-field="origin" placeholder="如四川、安吉" maxlength="80" bindinput="filterText"/></view>
+            <view class="field"><view class="label">关键词</view><input value="{{draft.keyword}}" data-field="keyword" placeholder="商品名称或描述" maxlength="80" bindinput="filterText"/></view>
+          </view>
+          <view class="label">价格区间（元）</view>
+          <view class="pair row">
+            <input class="field" type="digit" value="{{draft.minPrice}}" placeholder="最低价" maxlength="11" data-field="minPrice" bindinput="filterText"/>
+            <text>—</text>
+            <input class="field" type="digit" value="{{draft.maxPrice}}" placeholder="最高价" maxlength="11" data-field="maxPrice" bindinput="filterText"/>
+          </view>
+          <view class="label">产地溯源</view>
+          <view class="choices">
+            <view wx:for="{{traceLabels}}" wx:key="*this" class="choice {{draft.trace === index ? 'chosen' : ''}}" data-field="trace" data-index="{{index}}" bindtap="filterChoice">{{item}}</view>
+          </view>
+          <view class="label">综合评分</view>
+          <view class="choices">
+            <view wx:for="{{ratingLabels}}" wx:key="*this" class="choice {{draft.rating === index ? 'chosen' : ''}}" data-field="rating" data-index="{{index}}" bindtap="filterChoice">{{item}}</view>
+          </view>
+          <view class="label">排序方式</view>
+          <view class="choices sorting">
+            <view wx:for="{{sortLabels}}" wx:key="*this" class="choice {{draft.sort === index ? 'chosen' : ''}}" data-field="sort" data-index="{{index}}" bindtap="filterChoice">{{item}}</view>
+          </view>
+          <view class="favorite-row row">只看我的收藏
+            <switch wx:if="{{loggedIn}}" color="#376b49" checked="{{draft.favoritesOnly}}" bindchange="toggleFavorites"/>
+            <text wx:else class="login" bindtap="login">登录后可用 ›</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="sheet-actions row">
+        <button class="outline" bindtap="clearFilters">重置</button>
+        <button class="apply" bindtap="applyFilters" disabled="{{loading}}">筛选并推荐</button>
+      </view>
+    </view>
+  </block>
+</view>

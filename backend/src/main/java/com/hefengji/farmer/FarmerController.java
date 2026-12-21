@@ -27,16 +27,17 @@ public class FarmerController {
     FarmerDtos.ProductView createProduct(@AuthenticationPrincipal AuthDtos.UserView user, @Valid @RequestBody FarmerDtos.ProductRequest body) { return service.createProduct(user.id(), body); }
     @PutMapping("/products/{id}")
     FarmerDtos.ProductView updateProduct(@AuthenticationPrincipal AuthDtos.UserView user, @PathVariable String id, @Valid @RequestBody FarmerDtos.ProductRequest body) { return service.updateProduct(user.id(), id, body); }
-    @PatchMapping("/products/{id}/publication")
+    // 小程序使用 wx.request 支持的方法，已有 Web 客户端仍使用 PATCH。
+    @RequestMapping(path = "/products/{id}/publication", method = {RequestMethod.PUT, RequestMethod.PATCH})
     FarmerDtos.ProductView publish(@AuthenticationPrincipal AuthDtos.UserView user, @PathVariable String id, @Valid @RequestBody FarmerDtos.PublicationRequest body) { return service.publish(user.id(), id, body.published()); }
 
     @GetMapping("/orders")
     FarmerDtos.PageView<FarmerDtos.OrderView> orders(@AuthenticationPrincipal AuthDtos.UserView user, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) { return service.orders(user.id(), page, size); }
     @GetMapping("/orders/groups")
     FarmerDtos.ShipmentGroupPageView orderGroups(@AuthenticationPrincipal AuthDtos.UserView user, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) { return service.shipmentGroups(user.id(), page, size); }
-    @PatchMapping("/orders/{id}/shipment")
+    @RequestMapping(path = "/orders/{id}/shipment", method = {RequestMethod.POST, RequestMethod.PATCH})
     FarmerDtos.OrderView ship(@AuthenticationPrincipal AuthDtos.UserView user, @PathVariable Long id, @Valid @RequestBody FarmerDtos.ShipmentRequest body) { return service.ship(user.id(), id, body); }
-    @PatchMapping("/orders/{id}/shipment-group")
+    @RequestMapping(path = "/orders/{id}/shipment-group", method = {RequestMethod.POST, RequestMethod.PATCH})
     FarmerDtos.ShipmentGroupView shipGroup(@AuthenticationPrincipal AuthDtos.UserView user, @PathVariable Long id, @Valid @RequestBody FarmerDtos.ShipmentRequest body) { return service.shipGroup(user.id(), id, body); }
 
     @GetMapping("/comments")

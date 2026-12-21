@@ -1,0 +1,188 @@
+<template name="fact-list">
+  <view wx:for="{{rows}}" wx:key="label" class="fact">
+    <text class="fact-label">{{item.label}}</text>
+    <text class="fact-value" user-select>{{item.value}}</text>
+  </view>
+</template>
+
+<view wx:if="{{product}}" class="detail-page">
+  <view class="product-head">
+    <view class="gallery">
+      <swiper class="gallery-swiper" current="{{current}}" circular="{{gallery.length > 1}}" duration="300" bindchange="onSlide">
+        <swiper-item wx:for="{{gallery}}" wx:key="*this">
+          <view class="hero-photo" data-index="{{index}}" bindtap="preview" aria-label="预览商品图 {{index + 1}}">
+            <image wx:if="{{!failedImages[item]}}" src="{{item}}" mode="aspectFill" data-src="{{item}}" binderror="onImageError" />
+            <text wx:else class="photo-error">图片加载失败，点击重试</text>
+          </view>
+        </swiper-item>
+      </swiper>
+      <text wx:if="{{product.badge}}" class="badge">{{product.badge}}</text>
+      <text wx:if="{{gallery.length > 1}}" class="counter">{{current + 1}} / {{gallery.length}}</text>
+    </view>
+    <scroll-view wx:if="{{gallery.length > 1}}" class="thumbnails" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="thumb-{{current > 3 ? current - 3 : 0}}" scroll-with-animation>
+      <view wx:for="{{gallery}}" wx:key="*this" id="thumb-{{index}}" class="thumb {{current === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="selectImage">
+        <image wx:if="{{!failedImages[item]}}" src="{{item}}" mode="aspectFill" data-src="{{item}}" binderror="onImageError" />
+        <text wx:else>{{index + 1}}</text>
+      </view>
+    </scroll-view>
+
+    <view class="overview">
+      <view class="line-between title-row">
+        <view class="title-copy">
+          <text class="name">{{product.name}}</text>
+          <view class="origin">
+            <image src="/assets/icons/address.svg" />{{product.origin}}
+            <view class="ask-assistant" role="button" bindtap="askAssistant"><image src="/assets/nav/assistant-active.png"/>问问小禾苗</view>
+          </view>
+        </view>
+        <view class="like" bindtap="toggleFavorite" role="button" aria-label="{{product.liked ? '取消收藏' : '收藏好物'}}">
+          <image src="{{product.liked ? '/assets/icons/heart-active.svg' : '/assets/icons/heart.svg'}}" />
+          <text>{{product.liked ? '已收藏' : '收藏'}}</text>
+        </view>
+      </view>
+      <view class="price-row">
+        <text class="price"><text class="currency">¥</text>{{product.price}}</text>
+        <text wx:if="{{specification}}" class="unit">/ {{specification}}</text>
+        <text class="sold">已售 {{sales}}</text>
+      </view>
+      <view class="line-between quantity-row">
+        <view>购买数量<text class="stock">库存 {{product.stock}} 份</text></view>
+        <view wx:if="{{limit}}" class="stepper">
+          <view class="step {{quantity === 1 ? 'disabled' : ''}}" data-step="-1" bindtap="changeQuantity" aria-label="减少一份">−</view>
+          <text>{{quantity}}</text>
+          <view class="step {{quantity >= limit ? 'disabled' : ''}}" data-step="1" bindtap="changeQuantity" aria-label="增加一份">＋</view>
+        </view>
+        <text wx:else class="stock">{{ownProduct ? '自家商品不可购买' : '已售罄'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{trace}}" class="trace-card" data-tab="trace" bindtap="selectTab" role="button">
+    <view class="line-between">
+      <view>
+        <text class="eyebrow">FROM THE FIELD</text>
+        <view class="trace-title"><image src="/assets/icons/address.svg" />产地溯源</view>
+      </view>
+      <text class="source-label">农户填报 · 随商品审核</text>
+    </view>
+    <view class="summary-grid">
+      <view wx:for="{{trace.summary}}" wx:key="label" class="summary-cell">
+        <text class="fact-label">{{item.label}}</text>
+        <text class="fact-value">{{item.value}}</text>
+      </view>
+    </view>
+    <view class="trace-link">{{trace.production && trace.photos.length ? '查看生产过程与实拍图' : '查看完整溯源资料'}}<image src="/assets/icons/arrow.svg" /></view>
+  </view>
+
+  <view id="detail-sections" class="section-card {{relatedProducts.length ? '' : 'standalone'}}">
+    <view class="tabs">
+      <view wx:for="{{tabs}}" wx:key="key" class="tab {{activeTab === item.key ? 'active' : ''}}" bindtap="selectTab" data-tab="{{item.key}}">
+        {{item.label}}<text wx:if="{{item.key === 'reviews' && reviews}}" class="count">({{reviews.summary.count > 99 ? '99+' : reviews.summary.count}})</text>
+      </view>
+    </view>
+    <view wx:if="{{activeTab === 'story'}}" class="panel">
+      <text class="eyebrow">ABOUT THIS PRODUCT</text>
+      <text class="heading">一份好物，一处来处</text>
+      <text class="copy" user-select>{{product.description || '商家暂未填写商品介绍。'}}</text>
+      <view wx:for="{{gallery}}" wx:key="*this" class="story-photo" bindtap="preview" data-index="{{index}}">
+        <image wx:if="{{!failedImages[item]}}" mode="widthFix" lazy-load src="{{item}}" data-src="{{item}}" binderror="onImageError" />
+        <text wx:else class="photo-error">图片加载失败，点击重试</text>
+      </view>
+    </view>
+    <view wx:elif="{{activeTab === 'trace'}}" class="panel">
+      <block wx:if="{{trace}}">
+        <text class="eyebrow">FROM THE FIELD</text>
+        <text class="heading">{{trace.title}}</text>
+        <template is="fact-list" data="{{rows: trace.facts}}" />
+        <view wx:if="{{trace.production}}" class="trace-block">
+          <text class="subheading">生产过程</text>
+          <text class="copy" user-select>{{trace.production}}</text>
+        </view>
+        <view wx:if="{{trace.photos.length}}" class="trace-block">
+          <view class="line-between"><text class="subheading">{{trace.photoLabel}}</text><text class="muted">{{trace.photos.length}} 张</text></view>
+          <view wx:for="{{trace.photos}}" wx:key="url" class="field-photo" data-group="trace" data-index="{{index}}" bindtap="preview">
+            <image wx:if="{{!failedImages[item.url]}}" mode="widthFix" lazy-load src="{{item.url}}" data-src="{{item.url}}" binderror="onImageError" />
+            <text wx:else class="photo-error">图片加载失败，点击重试</text>
+            <text wx:if="{{item.caption}}" class="caption">{{item.caption}}</text>
+          </view>
+        </view>
+        <view wx:if="{{trace.legacyFacts.length}}" class="trace-block">
+          <text class="subheading">历史资料 · 旧版通用种植记录</text>
+          <template is="fact-list" data="{{rows: trace.legacyFacts}}" />
+        </view>
+        <text class="disclaimer">以上资料由农户填写，供选购参考。平台审核不等同于第三方检验或认证。</text>
+      </block>
+      <view wx:else class="panel-state">
+        <text class="subheading">{{loading ? '正在读取产地资料…' : '产地故事，待农户补充'}}</text>
+        <text wx:if="{{product.origin}}">商品产地：{{product.origin}}</text>
+      </view>
+    </view>
+    <view wx:elif="{{activeTab === 'params'}}" class="panel params">
+      <text class="eyebrow">PRODUCT PROFILE</text>
+      <text class="heading">好物小档案</text>
+      <template is="fact-list" data="{{rows: facts}}" />
+    </view>
+    <view wx:elif="{{activeTab === 'reviews'}}" class="panel">
+      <block wx:if="{{reviews}}">
+        <view wx:if="{{reviews.summary.count}}" class="rating-summary">
+          <view><text class="rating-total">{{reviews.summary.score}}</text> / 5<text class="rating-count">{{reviews.summary.count}} 条已购评价</text></view>
+          <view class="rating-details">
+            <text>商品品质　{{reviews.summary.productRating}}</text>
+            <text>物流体验　{{reviews.summary.logisticsRating}}</text>
+            <text>商家服务　{{reviews.summary.serviceRating}}</text>
+          </view>
+        </view>
+        <view wx:if="{{reviews.summary.count || withImages}}" class="review-filters">
+          <text class="filter {{!withImages ? 'selected' : ''}}" bindtap="filterReviews" data-filter="all">全部评价 ({{reviews.summary.count}})</text>
+          <text class="filter {{withImages ? 'selected' : ''}}" bindtap="filterReviews" data-filter="photos">有图评价 ({{reviews.summary.withImagesCount}})</text>
+        </view>
+        <view wx:for="{{reviews.items}}" wx:key="id" wx:for-item="row" wx:for-index="reviewIndex" class="review">
+          <view class="line-between"><text class="author">{{row.author}}</text><text class="muted">{{row.date}}</text></view>
+          <view class="review-score">{{row.score}} 分<text>商品 {{row.productRating}} · 物流 {{row.logisticsRating}} · 服务 {{row.serviceRating}}</text></view>
+          <text class="copy">{{row.content}}</text>
+          <view wx:if="{{row.images.length}}" class="review-photos">
+            <view wx:for="{{row.images}}" wx:key="*this" class="review-photo" data-index="{{index}}" data-review="{{reviewIndex}}" data-group="review" bindtap="preview">
+              <image wx:if="{{!failedImages[item]}}" src="{{item}}" mode="aspectFill" lazy-load data-src="{{item}}" binderror="onImageError" />
+              <text wx:else class="photo-error">点击重试</text>
+            </view>
+          </view>
+          <view wx:if="{{row.reply}}" class="reply"><text class="author">农户回复</text><text class="copy">{{row.reply}}</text></view>
+        </view>
+        <view wx:if="{{!reviews.items.length}}" class="panel-state">{{withImages ? '暂时没有买家晒图' : '这件商品还没有评价'}}</view>
+      </block>
+      <view wx:if="{{reviewsLoading}}" class="more">正在读取评价…</view>
+      <view wx:elif="{{reviewsError}}" class="more" bindtap="moreReviews">评价加载失败，点击重试</view>
+      <view wx:elif="{{!reviews}}" class="panel-state">商品评价暂不可用</view>
+      <view wx:elif="{{reviews.total > reviews.items.length}}" class="more" bindtap="moreReviews">查看更多评价</view>
+    </view>
+    <view wx:else class="panel">
+      <text class="eyebrow">BEFORE YOU BUY</text>
+      <text class="heading">挑选前，先了解这些</text>
+      <view class="fact"><text class="fact-label">价格与规格</text><text class="fact-value">请核对商品规格和购买数量。加入购物车后，可以修改数量、取消勾选或删除商品。</text></view>
+      <view class="fact"><text class="fact-label">收藏与购物车</text><text class="fact-value">登录后即可使用，收藏和购物车按当前账号保存。</text></view>
+      <view class="fact"><text class="fact-label">库存与购买限制</text><text class="fact-value">库存及商品状态以提交订单时为准。农户可以购买其他商品，不能购买自己发布的商品。</text></view>
+      <view class="fact"><text class="fact-label">订单与支付</text><text class="fact-value">本平台为毕业设计演示系统，订单、支付和物流仅用于功能演示，不会实际扣款或发货。</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{relatedProducts.length}}" class="related">
+    <view class="line-between related-header">
+      <view>
+        <text class="eyebrow">MORE FROM THE FIELDS</text>
+        <text class="heading">再逛逛田野好物</text>
+      </view>
+      <view class="related-all" role="link" bindtap="goCategory" hover-class="related-all-pressed">
+        查看全部<image src="/assets/icons/arrow.svg" mode="aspectFit" />
+      </view>
+    </view>
+    <view class="product-grid">
+      <product-card wx:for="{{relatedProducts}}" wx:key="id" product="{{item}}" compact="{{true}}" bind:tapproduct="onProductTap" />
+    </view>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="cart-button" disabled="{{quantity > cartSpace}}" bindtap="addCart">{{limit && quantity > cartSpace ? (cartSpace ? '可再加 ' + cartSpace + ' 份' : '已达加购上限') : '加入购物车'}}</button>
+    <button class="buy-button" disabled="{{!limit}}" bindtap="buyNow">{{ownProduct ? '自家商品' : product.stock ? '立即结算' : '已售罄'}}</button>
+  </view>
+</view>
+<view wx:else class="empty-state">{{loading ? '正在读取商品…' : '这件商品当前不可购买'}}</view>

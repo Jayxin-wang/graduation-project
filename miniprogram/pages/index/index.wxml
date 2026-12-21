@@ -1,0 +1,21 @@
+<view class="page index-page safe-bottom">
+  <view class="brand-row">
+    <view class="brand-lockup"><image class="brand-logo" src="/assets/sprout.png" /><view><text class="brand-name">禾风集</text><text class="brand-en">HE FENG JI</text></view></view>
+  </view>
+  <view class="search-bar" bindtap="goSearch"><view class="search-icon"></view><text class="search-placeholder">搜索商品、分类或产地</text><text class="search-action">搜索</text></view>
+  <view class="hero-card">
+    <image class="hero-image" src="/assets/field.jpg" mode="aspectFill" />
+    <view class="hero-shade"></view>
+    <view class="hero-copy"><text class="hero-kicker">FROM THE FIELD TO YOUR TABLE</text><text class="hero-title">把田野的好时节，</text><text class="hero-title">带回家。</text><text class="hero-subtitle">顺着时令去耕种，跟着节气去采摘。每一口新鲜，都有它自己的来处。</text></view>
+  </view>
+  <view class="section-title-row">
+    <text class="section-title">好物精选</text>
+    <text class="section-more" bindtap="goCategory">查看全部　↗</text>
+  </view>
+  <view wx:if="{{catalogFailed && !catalogLoading}}" class="catalog-notice" bindtap="reloadCatalog">{{products.length ? '商品更新失败，当前显示上次结果' : '商品加载失败'}} · 点击重试</view>
+  <view wx:if="{{catalogLoading && !products.length}}" class="catalog-notice">正在加载商品…</view>
+  <view wx:if="{{products.length}}" class="product-grid"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" bind:tapproduct="onProductTap" bind:favorite="onFavorite" /></view>
+  <view wx:elif="{{!catalogFailed && !catalogLoading}}" class="empty-state"><text class="empty-icon">⌕</text><text>暂时没有在售商品</text></view>
+  <view wx:if="{{products.length}}" class="catalog-footer"><text></text><text>好物持续上新，下一季再见</text><text></text></view>
+  <view class="back-to-top" bindtap="scrollToTop" aria-label="回到顶部" hover-class="back-to-top-hover" hover-stay-time="100"><image class="back-to-top-icon" src="/assets/icons/arrow-up.svg" mode="aspectFit" /></view>
+</view>

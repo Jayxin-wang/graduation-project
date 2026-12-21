@@ -5,7 +5,7 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** 小禾苗只接受问题、受限历史和筛选条件，身份来自登录 Cookie，商品事实来自数据库。 */
+/** 小禾苗只接受问题、商品上下文、受限历史和筛选条件，身份来自服务端会话，商品事实来自数据库。 */
 public final class AiDtos {
     private AiDtos() {}
 

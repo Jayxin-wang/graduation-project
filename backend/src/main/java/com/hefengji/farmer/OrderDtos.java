@@ -9,7 +9,9 @@ import java.util.List;
 /** 订单只接收收货信息和购物袋快照；价格、金额、归属与状态由服务端决定。 */
 public final class OrderDtos {
     private OrderDtos() {}
-    public record Selection(@NotBlank @Size(max = 48) String productId, @Min(1) @Max(999) int quantity) {}
+    // 旧版 Web 不传 expectedPrice。它只用于拒绝过期报价，绝不参与订单计价。
+    public record Selection(@NotBlank @Size(max = 48) String productId, @Min(1) @Max(999) int quantity,
+                            @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal expectedPrice) {}
     public record CreateRequest(@NotNull @Positive Long expectedUserId,
                                 @NotBlank @Size(max = 30) String recipient,
                                 @NotBlank @Pattern(regexp = "^1[0-9]{10}$") String phone,

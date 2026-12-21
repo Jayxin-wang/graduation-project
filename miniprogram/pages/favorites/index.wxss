@@ -1,0 +1,16 @@
+.page-heading { margin-bottom: 32rpx; }
+.favorite-list { display: flex; flex-direction: column; gap: 20rpx; }
+.favorite-card { display: flex; align-items: stretch; min-height: 220rpx; overflow: hidden; }
+.favorite-image-wrap { position: relative; flex: 0 0 230rpx; height: 220rpx; background: #e5eadf; }
+.favorite-image { width: 100%; height: 100%; }
+.favorite-badge { position: absolute; top: 16rpx; left: 16rpx; max-width: 190rpx; padding: 6rpx 10rpx; border-radius: 8rpx; background: rgba(255,255,245,.9); color: var(--green); font-size: 19rpx; }
+.favorite-copy { flex: 1; min-width: 0; padding: 22rpx 20rpx 18rpx; }
+.favorite-topline { display: flex; align-items: center; justify-content: space-between; }
+.favorite-origin { flex: 1; overflow: hidden; color: #617d56; font-size: 19rpx; text-overflow: ellipsis; white-space: nowrap; }
+.favorite-button { display: flex; flex: 0 0 54rpx; align-items: center; justify-content: center; width: 54rpx; height: 54rpx; margin-left: 10rpx; border-radius: 50%; background: #fff; color: #c65d4f; font-size: 34rpx; line-height: 1; }
+.favorite-name { display: block; margin-top: 18rpx; overflow: hidden; color: var(--ink); font-size: 29rpx; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.favorite-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 28rpx; padding-top: 16rpx; border-top: 1rpx solid var(--line); }
+.favorite-price { color: var(--orange); font-size: 30rpx; font-weight: 600; }
+.favorite-unit { color: var(--muted); font-size: 19rpx; font-weight: 400; }
+.favorite-add { display: flex; align-items: center; justify-content: center; width: 54rpx; height: 54rpx; border-radius: 50%; background: var(--green); color: #fff; font-size: 32rpx; line-height: 1; }
+.secondary-button { display: block; width: 250rpx; margin: 28rpx auto 0; }

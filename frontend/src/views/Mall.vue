@@ -12,8 +12,8 @@ import AccountIcon from "../components/AccountIcon.vue";
 import { products, siteContent, catalogError, catalogLoading, loadCatalog } from "../stores/catalog.js";
 import { adminApi } from "../api/admin.js";
 import { currentAdmin, restoreAdmin, setCurrentAdmin } from "../stores/admin.js";
-import { favorites, toggleFavorite as updateFavorite } from "../stores/favorites.js";
-import { cart, unselected, cartCount, cartEntries, selectedCount, subtotal, addCartItem, isOwnProduct, changeQuantity, removeFromCart, selectCartItem } from "../stores/cart.js";
+import { favorites, favoritesError, favoritesLoading, toggleFavorite as updateFavorite } from "../stores/favorites.js";
+import { cart, cartNotice, cartError, flushCart, unselected, cartCount, cartEntries, selectedCount, subtotal, addCartItem, isOwnProduct, changeQuantity, removeFromCart, selectCartItem } from "../stores/cart.js";
 import { currentUser as user, restoreSession, setCurrentUser } from "../stores/session.js";
 import { authApi, authErrorMessage } from "../api/auth.js";
 import { announceIdentityChange } from "../stores/identitySync.js";
@@ -95,8 +95,10 @@ function requireLogin(feature) {
 }
 function toggleFavorite(id) {
   if (!requireLogin("收藏商品")) return;
+  if (favoritesLoading.value) return message("收藏正在同步，请稍后重试", "warning");
   updateFavorite(id);
 }
+watch(favoritesError, error => { if (error && route.name === 'mall') message(error, 'warning'); });
 // 顶部“收藏”也走统一登录检查，游客不会直接切到空收藏列表或触发滚动。
 function toggleFavoritesOnly() {
   if (!requireLogin("查看收藏")) return;
@@ -107,13 +109,18 @@ function openBag() {
   if (!requireLogin("使用购物袋")) return;
   drawerOpen.value = true;
 }
-function addToCart(id) {
+async function addToCart(id) {
   if (!requireLogin("使用购物袋")) return;
   if (isOwnProduct(id)) {
     message("农户不能购买自己的商品", "warning");
     return;
   }
-  if (addCartItem(id)) message("已放入购物袋");
+  const ownerId = user.value.id;
+  if (!addCartItem(id)) return message("购物袋正在同步，请稍后重试", "warning");
+  try {
+    await flushCart();
+    if (user.value?.id === ownerId) message("已放入购物袋");
+  } catch (error) { if (user.value?.id === ownerId) message(authErrorMessage(error), "warning"); }
 }
 const emptyText = "";
 const loginView = "login";
@@ -582,6 +589,7 @@ onBeforeUnmount(stopMallListeners);
         </div>
         <button class="close-drawer" type="button" @click="drawerOpen = false">×</button>
       </div>
+      <el-alert v-if="cartError || cartNotice" :title="cartError || cartNotice" :type="cartError ? 'error' : 'warning'" :closable="false" show-icon />
       <div v-if="cartEntries.length" class="bag-items">
         <div v-for="product in cartEntries" :key="product.id" class="bag-row" :class="cartRowClass(product.id)">
           <label class="cart-select"><input type="checkbox" :disabled="isOwnProduct(product.id)" :checked="!isOwnProduct(product.id) && unselected[product.id] !== false" @change="selectCartItem(product.id, $event.target.checked)" /></label><img :src="product.image" :alt="product.name" />

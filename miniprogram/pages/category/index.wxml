@@ -1,0 +1,62 @@
+<view class="page category-page safe-bottom">
+  <view class="category-topbar">
+    <view class="brand-lockup" bindtap="goHome">
+      <image class="brand-logo" src="/assets/sprout.png" />
+      <view>
+        <text class="brand-name">禾风集</text>
+        <text class="brand-en">HE FENG JI</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="search-bar category-searchbar" bindtap="goSearch">
+    <view class="search-icon"></view>
+    <text class="search-placeholder">搜索商品、产地或分类</text>
+    <text class="search-action">搜索</text>
+  </view>
+
+  <view class="category-tabs-sticky">
+    <scroll-view class="category-tabs" scroll-x="true" enhanced="true" show-scrollbar="false" scroll-into-view="{{selected === '全部' ? 'category-0' : ''}}">
+      <block wx:for="{{categories}}" wx:key="name">
+        <text id="category-{{index}}" class="category-tab {{selected === item.name ? 'active' : ''}}" data-category="{{item.name}}" bindtap="onCategoryTap">{{item.label}}</text>
+      </block>
+    </scroll-view>
+  </view>
+
+  <view class="filter-row">
+    <text class="result-count">本季好物 · {{products.length}} 件</text>
+    <view class="filter-actions">
+      <view class="favorite-filter {{favoritesOnly ? 'active' : ''}}" bindtap="toggleFavorites"><text>♡</text> 只看收藏</view>
+      <picker range="{{sorts}}" value="{{sort}}" bindchange="onSort">
+        <view class="sort-button">排序：{{sorts[sort]}}　⌄</view>
+      </picker>
+    </view>
+  </view>
+
+  <view wx:if="{{hasActiveFilter}}" class="active-filter-row">
+    <text>当前筛选 · {{products.length}} 件</text>
+    <text class="clear-filter" bindtap="clearFilters">清除筛选 ×</text>
+  </view>
+
+  <view wx:if="{{catalogFailed && !catalogLoading}}" class="catalog-notice" bindtap="reloadCatalog">{{products.length ? '商品更新失败，当前显示上次结果' : '商品加载失败'}} · 点击重试</view>
+  <view wx:if="{{catalogLoading && !products.length}}" class="catalog-notice">正在加载商品…</view>
+  <view wx:if="{{!products.length && !catalogFailed && !catalogLoading}}" class="empty-state catalog-empty">
+    <text class="empty-icon">⌕</text>
+    <text>没有找到这份田野好物</text>
+    <text class="empty-hint">换个分类，或查看全部商品。</text>
+    <button class="secondary-button" bindtap="clearFilters">查看全部商品</button>
+  </view>
+  <view wx:elif="{{products.length}}" class="product-grid">
+    <block wx:for="{{products}}" wx:key="id">
+      <product-card product="{{item}}" bind:tapproduct="onProductTap" bind:favorite="onFavorite" />
+    </block>
+  </view>
+
+  <view wx:if="{{products.length}}" class="catalog-footer">
+    <text></text><text>好物持续上新，下一季再见</text><text></text>
+  </view>
+
+  <view class="back-to-top" bindtap="scrollToTop" aria-label="回到顶部" hover-class="back-to-top-hover" hover-stay-time="100">
+    <image class="back-to-top-icon" src="/assets/icons/arrow-up.svg" mode="aspectFit" />
+  </view>
+</view>

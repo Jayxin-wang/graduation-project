@@ -1,0 +1,18 @@
+<view class="product-card {{compact ? 'compact' : ''}}" bindtap="onTap">
+  <view class="product-image">
+    <image class="cover" src="{{imageSource}}" mode="aspectFill" lazy-load binderror="onImageError" />
+    <block wx:if="{{!compact}}">
+      <text wx:if="{{product.badge}}" class="product-badge">{{product.badge}}</text>
+      <view class="favorite-button {{product.liked ? 'liked' : ''}}" catchtap="onFavorite">{{product.liked ? '♥' : '♡'}}</view>
+    </block>
+  </view>
+  <view class="product-info">
+    <text class="product-origin">{{product.origin}}</text>
+    <text class="product-name">{{product.name}}</text>
+    <text wx:if="{{!compact}}" class="product-description">{{product.description}}</text>
+    <view class="product-bottom">
+      <text class="product-price">¥{{product.price}}<text class="product-unit"> {{product.unit}}</text></text>
+      <view wx:if="{{!compact}}" class="add-mark {{product.stock ? '' : 'sold-out'}}" catchtap="add">{{product.stock ? '+' : '缺货'}}</view>
+    </view>
+  </view>
+</view>

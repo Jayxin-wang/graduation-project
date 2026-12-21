@@ -1,0 +1,54 @@
+<view class="page user-page safe-bottom">
+  <view class="profile-card card">
+    <view class="profile-main">
+      <image wx:if="{{user && user.avatarUrl}}" class="avatar avatar-image" src="{{user.avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar">{{user ? user.nickname[0] : '禾'}}</view>
+      <view class="profile-copy" wx:if="{{user}}">
+        <text class="profile-kicker">WELCOME BACK</text>
+        <view class="profile-name-row"><text class="profile-name">{{user.nickname}}</text><view class="edit-button" bindtap="goProfileEdit"><image src="/assets/icons/edit.svg" /></view></view>
+        <view class="profile-tags">
+          <text class="profile-tag gender-tag">{{genderLabel}}</text>
+          <text class="profile-tag">{{ageLabel}}</text>
+          <view class="profile-tag region-tag"><image src="/assets/icons/address.svg" /><text>{{user.region || '地区未设置'}}</text></view>
+        </view>
+        <text class="profile-signature">{{user.signature || '今天，也为生活添一份新鲜。'}}</text>
+      </view>
+      <view class="profile-copy" wx:else>
+        <text class="profile-kicker">WELCOME TO HE FENG JI</text>
+        <text class="profile-name">欢迎来到禾风集</text>
+        <text class="profile-desc">{{checking ? '正在确认登录状态…' : '登录后管理订单和收藏'}}</text>
+      </view>
+    </view>
+    <view class="profile-flower"></view>
+    <button wx:if="{{!user}}" class="login-button" bindtap="login">登录</button>
+  </view>
+  <view wx:if="{{retry}}" class="retry" bindtap="refresh">账号数据未完全同步，点此重试</view>
+  <view class="orders-card card">
+    <view class="card-heading" bindtap="goOrders" data-tab="全部" role="button">
+      <view class="card-title"><image class="card-title-icon" src="/assets/icons/orders.svg" /><text>我的订单</text></view>
+      <view class="view-all">查看全部订单 <image src="/assets/icons/arrow.svg" /></view>
+    </view>
+    <view class="order-statuses">
+      <view wx:for="{{orderStatuses}}" wx:key="key" class="order-status-item {{item.active ? 'active' : ''}}" bindtap="goOrders" data-tab="{{item.filter}}">
+        <view class="status-icon-wrap"><image class="status-icon" src="/assets/icons/{{item.icon}}.svg" /><text wx:if="{{item.count}}" class="status-count">{{item.count > 99 ? '99+' : item.count}}</text></view>
+        <text class="status-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="shortcut-grid">
+    <view wx:for="{{shortcuts}}" wx:key="key" class="shortcut-card card" bindtap="goShortcut" data-key="{{item.key}}">
+      <image class="shortcut-icon" src="/assets/icons/{{item.icon}}.svg" />
+      <view class="shortcut-copy"><text class="shortcut-title">{{item.label}}{{item.count ? ' ' + item.count : ''}}</text><text class="shortcut-desc">{{item.description}}</text></view>
+      <image class="shortcut-arrow" src="/assets/icons/arrow.svg" />
+    </view>
+  </view>
+  <view class="settings-card card" bindtap="goSettings">
+    <view class="menu-label"><image class="menu-icon" src="/assets/icons/settings.svg" /><text>账号设置</text></view>
+    <image class="menu-arrow" src="/assets/icons/arrow.svg" />
+  </view>
+  <view wx:if="{{user && user.role === 'FARMER'}}" class="farmer-entry" bindtap="goFarmer">
+    <view><text class="farmer-kicker">FARMER SPACE</text><text class="farmer-title">进入农户工作台</text></view>
+    <image class="farmer-arrow" src="/assets/icons/arrow-white.svg" />
+  </view>
+  <view class="user-note">订单与网页版同步 · 模拟支付不扣款</view>
+</view>

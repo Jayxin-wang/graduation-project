@@ -1,0 +1,30 @@
+.category-page { padding-top: 18rpx; padding-bottom: 170rpx; }
+.category-topbar { display: flex; align-items: center; margin-bottom: 18rpx; }
+.brand-lockup { display: flex; align-items: center; }
+.brand-logo { width: 58rpx; height: 58rpx; margin-right: 12rpx; }
+.brand-name { display: block; color: var(--green-dark); font-size: 37rpx; font-weight: 700; letter-spacing: 5rpx; line-height: 1; }
+.brand-en { display: block; margin-top: 7rpx; color: #8e9c84; font-size: 13rpx; letter-spacing: 4rpx; }
+.category-searchbar { margin-bottom: 22rpx; }
+
+.category-tabs-sticky { position: sticky; top: 0; z-index: 10; margin: 0 -32rpx; padding: 0 32rpx; background: var(--paper); }
+.category-tabs { margin: 0; padding: 0; white-space: nowrap; border-bottom: 1rpx solid #e5e9df; }
+.category-tab { display: inline-block; margin-right: 30rpx; padding-bottom: 17rpx; color: var(--muted); font-size: 24rpx; }
+.category-tab.active { border-bottom: 5rpx solid var(--green); color: var(--green); font-weight: 600; }
+.filter-row { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; margin: 28rpx 0 18rpx; color: var(--muted); font-size: 21rpx; }
+.filter-actions { display: flex; align-items: center; gap: 10rpx; }
+.favorite-filter, .sort-button { padding: 12rpx 14rpx; border: 1rpx solid #e1e6dc; border-radius: 8rpx; background: #fffefa; color: #63705f; font-size: 19rpx; white-space: nowrap; }
+.favorite-filter.active { border-color: #aac196; background: #eef5e9; color: var(--green); }
+.favorite-filter text { color: #6f8f6f; font-size: 25rpx; vertical-align: -2rpx; }
+.sort-button { color: var(--ink); }
+.active-filter-row { display: flex; align-items: center; justify-content: space-between; margin: 0 0 18rpx; padding: 14rpx 18rpx; border-radius: 8rpx; background: #edf3e8; color: #63765b; font-size: 20rpx; }
+.clear-filter { color: var(--green); }
+.catalog-empty { padding-top: 110rpx; }
+.empty-hint { display: block; margin-top: 12rpx; color: #9aa297; font-size: 21rpx; }
+.catalog-empty .secondary-button { width: 250rpx; margin: 28rpx auto 0; }
+.catalog-footer { display: flex; align-items: center; gap: 18rpx; padding: 42rpx 0 10rpx; color: #a0a99a; font-size: 19rpx; text-align: center; }
+.catalog-footer text:first-child, .catalog-footer text:last-child { flex: 1; height: 1rpx; background: #dfe5d8; }
+@media (max-width: 380px) {
+  .filter-row { align-items: flex-start; flex-direction: column; }
+  .filter-actions { width: 100%; justify-content: space-between; }
+  .favorite-filter, .sort-button { font-size: 18rpx; }
+}

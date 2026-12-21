@@ -29,15 +29,8 @@ public class SessionService {
     @Transactional
     public void create(Account account, boolean remember, HttpServletRequest request, HttpServletResponse response) {
         revoke(request); // 每次登录都替换凭证，旧凭证不能继续使用。
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         Duration lifetime = remember ? Duration.ofDays(7) : Duration.ofMinutes(30);
-        LoginSession session = new LoginSession();
-        session.tokenHash = hash(token);
-        session.account = account;
-        session.expiresAt = Instant.now().plus(lifetime);
-        sessions.save(session);
+        String token = issue(account, lifetime, "");
         ResponseCookie.ResponseCookieBuilder cookie = cookie(token);
         if (remember) cookie.maxAge(lifetime); // 未勾选时使用浏览器会话 Cookie。
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.build().toString());
@@ -48,8 +41,55 @@ public class SessionService {
     public Optional<AuthDtos.UserView> findUser(HttpServletRequest request) {
         String token = token(request);
         if (token == null) return Optional.empty();
-        return sessions.findById(hash(token)).filter(session -> session.expiresAt.isAfter(Instant.now()))
+        return find(hash(token));
+    }
+
+    // 共用过期清理、改密和注销撤销逻辑。分开摘要域，Web Cookie 和小程序凭证不能互用。
+    private static final String MINI = "mini:";
+
+    @Transactional
+    public String createMini(Account account) {
+        return createMini(account, true);
+    }
+
+    /** 小程序“记住我”对应七天凭证；未勾选时使用较短的会话有效期。 */
+    @Transactional
+    public String createMini(Account account, boolean remember) {
+        return issue(account, remember ? Duration.ofDays(7) : Duration.ofMinutes(30), MINI);
+    }
+
+    private String issue(Account account, Duration lifetime, String domain) {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        LoginSession session = new LoginSession();
+        session.tokenHash = hash(domain + token);
+        session.account = account;
+        session.expiresAt = Instant.now().plus(lifetime);
+        sessions.save(session);
+        return token;
+    }
+
+    private Optional<AuthDtos.UserView> find(String digest) {
+        return sessions.findById(digest).filter(session -> session.expiresAt.isAfter(Instant.now()))
                 .map(session -> AuthDtos.UserView.of(session.account));
+    }
+
+    private Optional<String> miniDigest(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header == null || !header.matches("(?i)Bearer [A-Za-z0-9_-]{43}")) return Optional.empty();
+        return Optional.of(hash(MINI + header.substring(7)));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AuthDtos.UserView> findMiniUser(HttpServletRequest request) {
+        return miniDigest(request).flatMap(this::find).filter(user ->
+                "USER".equals(user.role()) || "FARMER".equals(user.role()));
+    }
+
+    @Transactional
+    public void logoutMini(HttpServletRequest request) {
+        miniDigest(request).ifPresent(sessions::deleteById);
     }
 
     /** 同时删除服务端记录和浏览器 Cookie，复制出来的旧凭证也无法继续使用。 */

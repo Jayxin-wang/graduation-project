@@ -1,0 +1,32 @@
+<view class="page favorites-page">
+  <view class="page-heading">
+    <text class="page-title">我的收藏</text>
+    <text class="page-subtitle">把想念的田野好物留在这里。</text>
+  </view>
+  <view wx:if="{{products.length}}" class="favorite-list">
+    <block wx:for="{{products}}" wx:key="id">
+      <view class="favorite-card card" data-id="{{item.id}}" bindtap="onProductTap">
+        <view class="favorite-image-wrap">
+          <image class="favorite-image" src="{{item.image}}" mode="aspectFill" lazy-load />
+          <text class="favorite-badge">{{item.badge}}</text>
+        </view>
+        <view class="favorite-copy">
+          <view class="favorite-topline">
+            <text class="favorite-origin">● {{item.origin}}</text>
+            <view class="favorite-button liked" data-id="{{item.id}}" catchtap="onFavorite">♥</view>
+          </view>
+          <text class="favorite-name">{{item.name}}</text>
+          <view class="favorite-bottom">
+            <text class="favorite-price">¥{{item.price}}<text class="favorite-unit"> {{item.unit}}</text></text>
+            <view class="favorite-add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+  <view wx:else class="empty-state">
+    <text class="empty-icon">♡</text>
+    <text>还没有收藏好物</text>
+    <button class="secondary-button" bindtap="goHome">去逛逛</button>
+  </view>
+</view>

@@ -1,0 +1,20 @@
+.page-heading { margin-bottom: 28rpx; }
+.profile-edit-card { padding: 0 28rpx; }
+.avatar-row { display: flex; align-items: center; min-height: 144rpx; border-bottom: 1rpx solid var(--line); }
+.avatar-preview { flex: 0 0 92rpx; width: 92rpx; height: 92rpx; border-radius: 50%; background: #e2ebd4; }
+.avatar-fallback { display: flex; align-items: center; justify-content: center; color: var(--green); font-size: 34rpx; }
+.avatar-copy { display: flex; flex: 1; flex-direction: column; gap: 8rpx; margin-left: 22rpx; }
+.field-title { color: var(--ink); font-size: 26rpx; }
+.field-hint, .phone-note { color: var(--muted); font-size: 21rpx; }
+.field-arrow { margin-left: 16rpx; color: #b6bdb4; font-size: 38rpx; }
+.profile-field { display: flex; align-items: center; justify-content: space-between; min-height: 100rpx; border-bottom: 1rpx solid var(--line); }
+.profile-field:last-child { border-bottom: 0; }
+.profile-field input { flex: 1; min-width: 0; margin-left: 28rpx; color: var(--ink); text-align: right; font-size: 25rpx; }
+.picker-field { width: 100%; }
+.field-value { display: flex; align-items: center; color: var(--ink); font-size: 25rpx; }
+.field-value.placeholder { color: #a6ada1; }
+.signature-field { align-items: flex-start; flex-direction: column; gap: 14rpx; padding: 22rpx 0; }
+.signature-field textarea { width: 100%; min-height: 120rpx; color: var(--ink); font-size: 25rpx; line-height: 1.6; }
+.phone-note { margin-top: 18rpx; text-align: center; }
+.error-message { margin-top: 20rpx; color: var(--orange); font-size: 24rpx; text-align: center; }
+.save-profile-button { display: flex; align-items: center; justify-content: center; width: 100%; height: 84rpx; margin: 30rpx 0 0; padding: 0; border-radius: 42rpx; background: var(--green); color: #fff; font-size: 27rpx; line-height: 1; }

@@ -1,0 +1,62 @@
+<view class="page checkout-page safe-bottom">
+  <view wx:if="{{blocked}}" class="empty-state card">
+    <text>{{blocked === 'review' ? '提交结果尚未确认，请先核对我的订单。' : '结算信息已变化，请返回重新选择商品。'}}</text>
+    <button class="secondary-button" bindtap="recoverCheckout">{{blocked === 'review' ? '查看我的订单' : '返回重选'}}</button>
+  </view>
+  <view wx:elif="{{error}}" class="empty-state card" bindtap="refreshAddress">{{error}} · 点此重试</view>
+  <view wx:elif="{{!ready && !busy}}" class="empty-state card">正在读取地址…</view>
+  <view wx:else class="address-card card" bindtap="chooseAddress">
+    <view class="address-icon">⌂</view>
+    <view wx:if="{{address}}" class="address-copy">
+      <view class="address-line">
+        <text class="address-name">{{address.receiver}}</text>
+        <text class="address-phone">{{address.phone}}</text>
+      </view>
+      <text class="address-detail">{{address.detail}}</text>
+    </view>
+    <view wx:else class="address-copy">
+      <text class="address-name">请添加收货地址</text>
+      <text class="address-detail muted">点击选择或新建地址</text>
+    </view>
+    <text class="address-arrow">›</text>
+  </view>
+  <view class="empty-state" wx:if="{{!lines.length}}">暂无可结算的商品，请返回重新选择。</view>
+  <block wx:for="{{lines}}" wx:key="id">
+    <view class="goods-card card">
+      <view class="seller-line">
+        <text>{{item.product.ownerId ? '农户直供' : '禾风集自营'}}</text>
+      </view>
+      <view class="goods-row">
+        <image class="goods-image" src="{{item.product.image}}" mode="aspectFill"/>
+        <view class="goods-copy">
+          <text class="goods-name">{{item.product.name}}</text>
+          <text class="goods-origin">{{item.product.origin}} · {{item.product.unit}}</text>
+          <text class="goods-price">¥{{item.product.price}}</text>
+        </view>
+        <text class="goods-quantity">×{{item.quantity}}</text>
+      </view>
+    </view>
+  </block>
+  <view class="summary-card card">
+    <view>
+      <text>商品金额</text>
+      <text>¥{{total}}</text>
+    </view>
+    <view>
+      <text>运费</text>
+      <text>免运费</text>
+    </view>
+    <view class="summary-total">
+      <text>应付合计</text>
+      <text>¥{{total}}</text>
+    </view>
+  </view>
+  <text class="payment-note">订单与网页版同步，模拟支付不扣款。</text>
+  <view wx:if="{{!blocked}}" class="checkout-bar">
+    <view class="checkout-total">
+      <text class="pay-label">合计</text>
+      <text class="pay-total">¥{{total}}</text>
+    </view>
+    <button class="buy-button" loading="{{busy}}" disabled="{{!lines.length || !ready || busy}}" bindtap="submitOrder">{{busy ? '提交中' : address ? '提交订单' : '选择地址'}}</button>
+  </view>
+</view>

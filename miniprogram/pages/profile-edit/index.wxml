@@ -1,0 +1,35 @@
+<view class="page profile-edit-page safe-bottom">
+  <view class="page-heading">
+    <text class="page-title">编辑资料</text>
+    <text class="page-subtitle">完善你的个人信息，让禾风集更懂你。</text>
+  </view>
+  <view class="profile-edit-card card">
+    <view class="avatar-row" bindtap="chooseAvatar">
+      <image wx:if="{{avatarPreview}}" class="avatar-preview" src="{{avatarPreview}}" mode="aspectFill" />
+      <view wx:else class="avatar-preview avatar-fallback">{{user ? user.nickname[0] : '禾'}}</view>
+      <view class="avatar-copy"><text class="field-title">头像</text><text class="field-hint">点击更换头像</text></view>
+      <text class="field-arrow">›</text>
+    </view>
+    <view class="profile-field">
+      <text class="field-title">昵称</text>
+      <input value="{{form.nickname}}" data-field="nickname" bindinput="onInput" maxlength="20" placeholder="请输入昵称" disabled="{{busy}}" />
+    </view>
+    <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="onGenderChange" disabled="{{busy}}">
+      <view class="profile-field picker-field"><text class="field-title">性别</text><text class="field-value">{{genderLabel}}<text class="field-arrow">›</text></text></view>
+    </picker>
+    <picker mode="date" value="{{form.birthday}}" start="1900-01-01" end="{{today}}" bindchange="onBirthdayChange" disabled="{{busy}}">
+      <view class="profile-field picker-field"><text class="field-title">生日</text><text class="field-value {{form.birthday ? '' : 'placeholder'}}">{{form.birthday || '请选择生日'}}<text class="field-arrow">›</text></text></view>
+    </picker>
+    <view class="profile-field">
+      <text class="field-title">地区</text>
+      <input value="{{form.region}}" data-field="region" bindinput="onInput" maxlength="50" placeholder="例如：广东省 · 广州市" disabled="{{busy}}" />
+    </view>
+    <view class="profile-field signature-field">
+      <text class="field-title">个性签名</text>
+      <textarea value="{{form.signature}}" data-field="signature" bindinput="onInput" maxlength="80" placeholder="写一句介绍自己的话" disabled="{{busy}}" />
+    </view>
+  </view>
+  <view class="phone-note">手机号 {{user.phone || '未同步'}} · 手机号暂不支持在此修改</view>
+  <view wx:if="{{error}}" class="error-message">{{error}}</view>
+  <button class="save-profile-button" bindtap="saveProfile" loading="{{busy}}" disabled="{{busy}}">保存资料</button>
+</view>

@@ -1,11 +1,13 @@
-# 禾风集：农产品商城与认证后端
+# 禾风集：Web 商城、微信小程序与共享后端
 
-前端为 Vue 3 + Vite + Vue Router + Element Plus + axios，后端为 Java 17 + Spring Boot + Spring Security + JPA，账号与登录凭证保存在 MySQL 8.4。
+Web 端为 Vue 3 + Vite + Vue Router + Element Plus + axios，微信小程序使用原生 TypeScript、WXML 和 WXSS。两端共用 Java 17 + Spring Boot + Spring Security + JPA 后端与 MySQL 8.4 数据库。小程序支持普通用户和农户，管理员使用 Web 后台。
 
 目录已按前端、后端、脚本与资料整理。商城现在位于 **frontend/src/views/Mall.vue**，全局样式位于 **frontend/src/styles/mall.css**。
 
 ## 学习与论文资料
 
+- [微信小程序：导入、运行及跨端交易验收](miniprogram/README.md)
+- [第二阶段全功能测试与异常排查](docs/第二阶段全功能测试与异常排查.md)
 - [完整说明：禾风集项目结构与代码说明.txt](docs/禾风集项目结构与代码说明.txt)：目录分类、重要文件、逐文件说明、业务流程、接口、数据库、运行方法、修改入口与论文边界。
 - [文件用途速查表.csv](docs/文件用途速查表.csv)：可用 Excel 或 VS Code 查看，按文件快速查用途。
 - [管理员后台使用说明](docs/管理员后台使用说明.txt)：共享登录入口、首次数据库升级、四个管理栏目和新增文件说明。
@@ -32,15 +34,17 @@ temp/
 │  ├─ vite.config.js 开发代理与构建配置
 │  └─ package*.json  前端依赖、命令和锁文件
 ├─ backend/           后端工程：Java 源码、配置、SQL 与测试
+├─ miniprogram/       原生微信小程序、静态资源和测试
+├─ shared/            两端共用的商品溯源配置
 ├─ scripts/           前后端启动、数据库初始化
 ├─ docs/              学习与论文参考资料
 ├─ .vscode/           工作区设置
-├─ .backups/          整理前与历史备份
+├─ .backups/          本地历史备份（不入库）
 ├─ package*.json      根目录快捷命令和锁文件
 └─ README.md          本说明
 ```
 
-前端的 node_modules、dist，后端的 target，以及 .backups 在左侧资源管理器中默认隐藏，实际文件仍保留。需要显示时修改 .vscode/settings.json 的 files.exclude，将对应值改为 false。
+Git 保存源码、依赖锁文件、建表与升级脚本，不包含真实数据库、`backend/data/` 上传文件、`backend/config/application-local.properties` 私有配置或微信开发者工具的个人设置。迁移已有业务数据时，请单独备份和恢复数据库与上传目录，不能只克隆仓库。
 
 根 package.json 只转发命令；Vue 等依赖声明在 frontend/package.json，两个文件都要保留。后端沿用 Maven 标准目录，后端按 auth（普通认证）、admin（管理认证与接口）、catalog（商品与首页内容）业务包组织，在包内分别承担控制、业务、仓储和安全职责。
 

@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** 验证收藏和购物袋按普通用户隔离，并验证勾选状态能持久化。 */
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:hefengji_shopping;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ShoppingIntegrationTest {
@@ -69,6 +69,55 @@ class ShoppingIntegrationTest {
                 .andExpect(jsonPath("$.items['" + productId + "'].quantity").value(2))
                 .andExpect(jsonPath("$.items['" + productId + "'].selected").value(false));
         assertThat(secondId).isNotEqualTo(firstId);
+    }
+
+    @Test
+    void oldSnapshotsCannotRestoreRemovedItemsOrOverwriteNewFavorites() throws Exception {
+        Client buyer = new Client();
+        long id = buyer.register(nextPhone(), PASSWORD);
+        var item = Map.of("productId", productId, "quantity", 1, "selected", true);
+        var add = Map.of("expectedUserId", id, "items", List.of(item), "expectedFavorites", List.of());
+        buyer.put("/shopping/favorites", add).andExpect(status().isOk());
+        buyer.put("/shopping/favorites", Map.of("expectedUserId", id, "items", List.of(), "expectedFavorites", List.of()))
+                .andExpect(status().isConflict());
+        buyer.get("/shopping/favorites").andExpect(jsonPath("$.favoriteIds[0]").value(productId));
+        buyer.put("/shopping/cart", Map.of("expectedUserId", id, "items", List.of(item), "expectedCart", Map.of()))
+                .andExpect(status().isOk());
+        var before = Map.of(productId, Map.of("quantity", 1, "selected", true));
+        buyer.put("/shopping/cart", Map.of("expectedUserId", id, "items", List.of(Map.of("productId", productId,
+                "quantity", 2, "selected", false)), "expectedCart", before)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items['" + productId + "'].selected").value(false));
+        buyer.put("/shopping/cart", Map.of("expectedUserId", id, "items", List.of(item), "expectedCart", before))
+                .andExpect(status().isConflict());
+        buyer.get("/shopping/cart").andExpect(jsonPath("$.items['" + productId + "'].quantity").value(2));
+    }
+
+    @Test
+    void unavailableItemsStaySavedButDoNotBlockOtherPurchasesOrFavorites() throws Exception {
+        Client buyer = new Client();
+        long id = buyer.register(nextPhone(), PASSWORD);
+        String hidden = productId;
+        var old = Map.of("productId", hidden, "quantity", 2, "selected", true);
+        var initial = Map.of("expectedUserId", id, "items", List.of(old));
+        buyer.put("/shopping/cart", initial).andExpect(status().isOk());
+        buyer.put("/shopping/favorites", initial).andExpect(status().isOk());
+        catalog.publish(hidden, false);
+        prepareProduct();
+        var active = Map.of("productId", productId, "quantity", 1, "selected", true);
+        buyer.get("/shopping/cart").andExpect(jsonPath("$.items['" + hidden + "'].selected").value(false));
+        buyer.put("/shopping/cart", Map.of("expectedUserId", id, "items", List.of(
+                Map.of("productId", hidden, "quantity", 2, "selected", false), active),
+                "expectedCart", Map.of(hidden, Map.of("quantity", 2, "selected", false))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items['" + productId + "'].selected").value(true));
+        buyer.put("/shopping/favorites", Map.of("expectedUserId", id, "items", List.of(old, active), "expectedFavorites", List.of(hidden)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.favoriteIds.length()").value(2));
+        buyer.post("/orders", Map.of("expectedUserId", id, "recipient", "测试用户", "phone", "13800000000", "address", "测试省测试市测试路1号",
+                "items", List.of(Map.of("productId", productId, "quantity", 1)))).andExpect(status().isOk());
+        buyer.get("/shopping/cart").andExpect(jsonPath("$.items['" + hidden + "'].quantity").value(2));
+        buyer.put("/shopping/cart", Map.of("expectedUserId", id, "items", List.of())).andExpect(status().isOk());
+        buyer.put("/shopping/cart", initial).andExpect(status().isBadRequest());
+        buyer.put("/shopping/favorites", Map.of("expectedUserId", id, "items", List.of())).andExpect(status().isOk());
+        buyer.put("/shopping/favorites", initial).andExpect(status().isBadRequest());
     }
 
     @Test

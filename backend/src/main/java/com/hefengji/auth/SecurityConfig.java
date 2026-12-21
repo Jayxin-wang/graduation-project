@@ -1,6 +1,7 @@
 package com.hefengji.auth;
 
 import org.springframework.context.annotation.*;
+import org.springframework.core.annotation.Order;
 import com.hefengji.admin.AdminAuthenticationFilter;
 import com.hefengji.admin.AdminSessionService;
 import org.springframework.http.*;
@@ -27,6 +28,81 @@ public class SecurityConfig {
         var repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/"));
         return repository;
+    }
+
+    /** 小程序专用端点及显式携带 Authorization 的买家订单请求只认小程序会话，绝不回退到 Cookie。 */
+    @Bean @Order(1)
+    SecurityFilterChain miniSecurity(HttpSecurity http, SessionService sessions) throws Exception {
+        return http.securityMatcher(request -> {
+                String path = request.getRequestURI().substring(request.getContextPath().length());
+                return path.startsWith("/api/auth/mini-") || path.equals("/api/ai/mini-chat")
+                        || (request.getHeader(HttpHeaders.AUTHORIZATION) != null
+                            && (path.equals("/api/orders") || path.startsWith("/api/orders/")));
+            })
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .requestCache(config -> config.disable())
+            .logout(config -> config.disable())
+            .authorizeHttpRequests(config -> config
+                .requestMatchers(HttpMethod.POST, "/api/auth/mini-login", "/api/auth/mini-password",
+                        "/api/auth/mini-codes", "/api/auth/mini-code", "/api/auth/mini-register",
+                        "/api/auth/mini-reset-password", "/api/ai/mini-chat").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/mini-wechat").permitAll()
+                .requestMatchers("/api/orders", "/api/orders/**").hasRole("USER")
+                .requestMatchers(HttpMethod.GET, "/api/auth/mini-me", "/api/auth/mini-profile", "/api/auth/mini-addresses", "/api/auth/mini-favorites", "/api/auth/mini-cart", "/api/auth/mini-farmer-application").hasRole("USER")
+                .requestMatchers(HttpMethod.POST, "/api/auth/mini-logout", "/api/auth/mini-bind", "/api/auth/mini-unbind", "/api/auth/mini-addresses", "/api/auth/mini-farmer-application", "/api/auth/mini-farmer-application/images").hasRole("USER")
+                .requestMatchers(HttpMethod.PUT, "/api/auth/mini-profile", "/api/auth/mini-addresses/*", "/api/auth/mini-addresses/*/default", "/api/auth/mini-favorites", "/api/auth/mini-cart").hasRole("USER")
+                .requestMatchers(HttpMethod.PATCH, "/api/auth/mini-addresses/*/default").hasRole("USER")
+                .requestMatchers(HttpMethod.POST, "/api/auth/mini-security/codes").hasRole("USER")
+                .requestMatchers(HttpMethod.PUT, "/api/auth/mini-security/phone", "/api/auth/mini-security/password", "/api/auth/mini-security/email").hasRole("USER")
+                .requestMatchers(HttpMethod.DELETE, "/api/auth/mini-security").hasRole("USER")
+                .requestMatchers(HttpMethod.DELETE, "/api/auth/mini-addresses/*").hasRole("USER")
+                .anyRequest().denyAll())
+            .exceptionHandling(config -> config.authenticationEntryPoint((request, response, error) -> {
+                response.setStatus(401);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"message\":\"登录已过期，请重新登录\"}");
+            }))
+            .addFilterBefore(new SessionAuthenticationFilter(sessions::findMiniUser), AnonymousAuthenticationFilter.class)
+            .build();
+    }
+
+    /**
+     * 农户经营接口同时服务 Web Cookie 会话与小程序 Bearer 会话，业务数据仍只有同一套 /api/farmer API。
+     * Web 请求继续校验 CSRF；只有带有效格式小程序 Bearer 的请求跳过 CSRF，并从 mini session 恢复身份。
+     */
+    @Bean @Order(2)
+    SecurityFilterChain farmerBusinessSecurity(HttpSecurity http, SessionService sessions,
+                                                CookieCsrfTokenRepository csrf) throws Exception {
+        var requestHandler = new CsrfTokenRequestAttributeHandler();
+        return http.securityMatcher(request -> request.getRequestURI().startsWith(request.getContextPath() + "/api/farmer/"))
+            .csrf(config -> config.csrfTokenRepository(csrf).csrfTokenRequestHandler(requestHandler)
+                    .ignoringRequestMatchers(request -> isMiniBearer(request)))
+            .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .requestCache(config -> config.disable())
+            .logout(config -> config.disable())
+            .authorizeHttpRequests(config -> config.anyRequest().hasRole("FARMER"))
+            .exceptionHandling(config -> config
+                .authenticationEntryPoint((request, response, error) -> {
+                    response.setStatus(401);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"message\":\"登录已过期，请重新登录\"}");
+                })
+                .accessDeniedHandler((request, response, error) -> {
+                    response.setStatus(403);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"message\":\"需要已认证的农户身份\"}");
+                }))
+            .addFilterBefore(new SessionAuthenticationFilter(request ->
+                    request.getHeader(HttpHeaders.AUTHORIZATION) != null
+                            ? sessions.findMiniUser(request) : sessions.findUser(request)),
+                    AnonymousAuthenticationFilter.class)
+            .build();
+    }
+
+    private static boolean isMiniBearer(jakarta.servlet.http.HttpServletRequest request) {
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return authorization != null && authorization.matches("(?i)Bearer [A-Za-z0-9_-]{43}");
     }
 
     /** 声明哪些 URL 可匿名请求，其余 /api 需要认证；未匹配路径默认拒绝。 */
@@ -67,7 +143,10 @@ public class SecurityConfig {
                     response.getWriter().write(request.getServletPath().startsWith("/api/admin/") && !request.getMethod().equals("POST")
                             ? "{\"message\":\"需要管理员权限\"}" : "{\"message\":\"权限不足或请求验证失败，请刷新页面重试\"}");
                 }))
-            .addFilterBefore(new SessionAuthenticationFilter(sessions), AnonymousAuthenticationFilter.class)
+            .addFilterBefore(new SessionAuthenticationFilter(request ->
+                    request.getServletPath().startsWith("/api/farmer-images/")
+                            && request.getHeader(HttpHeaders.AUTHORIZATION) != null
+                            ? sessions.findMiniUser(request) : sessions.findUser(request)), AnonymousAuthenticationFilter.class)
             .addFilterAfter(new AdminAuthenticationFilter(adminSessions), SessionAuthenticationFilter.class);
         return http.build();
     }

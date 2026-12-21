@@ -64,6 +64,8 @@ function refreshInterventionOrders() { if (section.value === 'orders') void load
 function onOrderStorage(event) { if (event.key === 'he-feng-ji-orders-updated') refreshInterventionOrders(); }
 watch(orderRevision, refreshInterventionOrders);
 window.addEventListener('storage', onOrderStorage);
+window.addEventListener('focus', refreshInterventionOrders);
+onBeforeUnmount(() => window.removeEventListener('focus', refreshInterventionOrders));
 onBeforeUnmount(() => { panelAlive = false; panelLoadGeneration++; farmerProfileGeneration++; window.removeEventListener('storage', onOrderStorage); });
 
 async function loadPanel() {

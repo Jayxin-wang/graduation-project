@@ -48,6 +48,100 @@ class ProductReviewIntegrationTest {
         jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_review_order_item ON product_comments(order_item_id)");
         assertThat(reviews.ready()).isTrue();
     }
+    private String miniLogin(Client client) throws Exception {
+        var credentials = Map.of("phone", client.phone, "password", PASSWORD, "agreed", true);
+        return "Bearer " + body(mvc.perform(post("/api/auth/mini-password").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(credentials))).andExpect(status().isOk())).path("token").asText();
+    }
+    private ResultActions miniPost(String session, String path, Object data) throws Exception {
+        return mvc.perform(post("/api" + path).header(HttpHeaders.AUTHORIZATION, session)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(data)));
+    }
+
+    @Test void miniFarmerCanPublishAndShipSingleAndRemainingItemsForWebBuyer() throws Exception {
+        Client seller = farmer(), buyer = register();
+        String session = miniLogin(seller), first = product(seller.id, 5), second = product(seller.id, 4);
+        for (boolean published : List.of(false, true)) {
+            mvc.perform(put("/api/farmer/products/" + first + "/publication").header(HttpHeaders.AUTHORIZATION, session)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("published", published))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.published").value(published));
+        }
+        buyer.put("/shopping/cart", Map.of("expectedUserId", buyer.id, "items", List.of(
+                selection(first, 1, true), selection(second, 1, true)))).andExpect(status().isOk());
+        long order = body(buyer.post("/orders", input(buyer, List.of(Map.of("productId", first, "quantity", 1),
+                Map.of("productId", second, "quantity", 1)))).andExpect(status().isOk())).path("id").asLong();
+        buyer.post("/orders/" + order + "/pay", action(buyer)).andExpect(status().isOk());
+        long line = jdbc.queryForObject("SELECT id FROM shop_order_items WHERE order_id=? AND product_id=?", Long.class, order, first);
+        miniPost(session, "/farmer/orders/" + line + "/shipment", Map.of("trackingNumber", "SF100001"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SHIPPED"));
+        buyer.get("/orders/" + order).andExpect(jsonPath("$.status").value("PARTIAL_SHIPPED"));
+        miniPost(session, "/farmer/orders/" + order + "/shipment-group", Map.of("trackingNumber", "SF100002"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.shipments.length()").value(2));
+        buyer.get("/orders/" + order).andExpect(jsonPath("$.status").value("SHIPPED"));
+    }
+
+    @Test void miniBuyerAndWebShareMixedCheckoutSplitShipmentsReceiptsAndReviews() throws Exception {
+        Client buyer = register(), farmer = farmer();
+        String farm = product(farmer.id, 5), platform = product(null, 0), saved = product(null, 0);
+        String session = miniLogin(buyer);
+        var lines = List.of(selection(farm, 2, true), selection(platform, 1, true), selection(saved, 1, false));
+        var snapshot = body(buyer.put("/shopping/cart", Map.of("expectedUserId", buyer.id, "items", lines,
+                "expectedCart", Map.of())).andExpect(status().isOk())).path("items");
+        var input = input(buyer, List.of(Map.of("productId", farm, "quantity", 2, "expectedPrice", "12.50"),
+                Map.of("productId", platform, "quantity", 1, "expectedPrice", "12.50")));
+        var created = body(miniPost(session, "/orders", input).andExpect(status().isOk())
+                .andExpect(jsonPath("$.shipmentGroups.length()").value(2)).andExpect(jsonPath("$.totalAmount").value(37.5)));
+        long id = created.path("id").asLong();
+        String url = "/orders/" + id;
+        assertThat(stock(farm)).isEqualTo(3);
+        var stale = Map.of("expectedUserId", buyer.id, "items", lines, "expectedCart", snapshot);
+        buyer.put("/shopping/cart", stale).andExpect(status().isConflict());
+        mvc.perform(put("/api/auth/mini-cart").header(HttpHeaders.AUTHORIZATION, session)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(stale))).andExpect(status().isConflict());
+        buyer.get("/shopping/cart").andExpect(jsonPath("$.items['"+saved+"'].selected").value(false))
+                .andExpect(jsonPath("$.items['"+farm+"']").doesNotExist()).andExpect(jsonPath("$.items['"+platform+"']").doesNotExist());
+        buyer.get(url).andExpect(jsonPath("$.status").value("UNPAID"));
+        miniPost(session, url + "/pay", action(buyer)).andExpect(jsonPath("$.status").value("PAID"));
+        farmer.get("/farmer/orders/groups").andExpect(jsonPath("$.items[0].orderId").value(id))
+                .andExpect(jsonPath("$.items[0].items.length()").value(1));
+        farmer.patch("/farmer/orders/"+id+"/shipment-group", Map.of("trackingNumber", "SF12345678")).andExpect(status().isOk());
+        mvc.perform(get("/api"+url).header(HttpHeaders.AUTHORIZATION, session)).andExpect(jsonPath("$.status").value("PARTIAL_SHIPPED"));
+        long farmItem = jdbc.queryForObject("SELECT id FROM shop_order_items WHERE order_id=? AND farmer_id=?", Long.class, id, farmer.id);
+        miniPost(session, url + "/receipt", Map.of("expectedUserId", buyer.id, "itemIds", List.of(farmItem))).andExpect(status().isOk());
+        miniPost(session, path(id, farmItem), review(buyer, 5, 4, 5, "新鲜好吃", List.of())).andExpect(status().isCreated());
+        buyer.get(url+"/reviews").andExpect(jsonPath("$.items[0].review.content").value("新鲜好吃"));
+        administrator().post("/admin/orders/"+id+"/shipment", Map.of("trackingNumber", "YT12345678")).andExpect(status().isOk());
+        buyer.post(url+"/receipt", receipt(buyer,id)).andExpect(jsonPath("$.status").value("COMPLETED"));
+        mvc.perform(get("/api/orders/counts").header(HttpHeaders.AUTHORIZATION, session)).andExpect(jsonPath("$.unreviewed").value(1));
+        mvc.perform(get("/api/orders?status=UNREVIEWED").header(HttpHeaders.AUTHORIZATION, session)).andExpect(jsonPath("$.items[0].id").value(id));
+    }
+
+    @Test void farmerCanBuyDirectlyWithoutRewritingCartAndWebOrdersUseTheSameBuyer() throws Exception {
+        Client buyer = farmer(), seller = farmer();
+        String session = miniLogin(buyer), other = miniLogin(seller);
+        String farm = product(seller.id, 4), own = product(buyer.id, 3);
+        bag(buyer, farm, 3);
+        var direct = input(buyer, List.of(Map.of("productId", farm, "quantity", 2, "expectedPrice", "12.50")));
+        miniPost(session, "/orders", direct).andExpect(status().isConflict());
+        miniPost(session, "/orders/buy-now", input(buyer, List.of(Map.of("productId", own, "quantity", 1)))).andExpect(status().isConflict());
+        miniPost(session, "/orders/buy-now", input(buyer, List.of(Map.of("productId", farm, "quantity", 1, "expectedPrice", "1.00")))).andExpect(status().isConflict());
+        miniPost(session, "/orders/buy-now", input(buyer, List.of(Map.of("productId", farm, "quantity", 5)))).andExpect(status().isConflict());
+        assertThat(stock(farm)).isEqualTo(4);
+        long id = body(miniPost(session, "/orders/buy-now", direct).andExpect(status().isOk())).path("id").asLong();
+        buyer.get("/shopping/cart").andExpect(jsonPath("$.items['"+farm+"'].quantity").value(3)).andExpect(jsonPath("$.items['"+farm+"'].selected").value(true));
+        assertThat(stock(farm)).isEqualTo(2);
+        buyer.post("/orders/"+id+"/pay", action(buyer)).andExpect(status().isOk());
+        miniPost(session, "/orders/"+id+"/cancel", action(buyer)).andExpect(jsonPath("$.status").value("REFUNDED"));
+        assertThat(stock(farm)).isEqualTo(4);
+        long webId = create(buyer, farm, 1);
+        mvc.perform(get("/api/orders/"+webId).header(HttpHeaders.AUTHORIZATION, session)).andExpect(jsonPath("$.buyerId").value(buyer.id));
+        mvc.perform(get("/api/orders/"+webId).header(HttpHeaders.AUTHORIZATION, other)).andExpect(status().isNotFound());
+        mvc.perform(buyer.withCookies(get("/api/orders/"+webId)).header(HttpHeaders.AUTHORIZATION, "Bearer invalid")).andExpect(status().isUnauthorized());
+        mvc.perform(buyer.withCookies(post("/api/orders/"+webId+"/pay")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(action(buyer)))).andExpect(status().isForbidden());
+        miniPost(session, "/orders/"+webId+"/cancel", action(buyer)).andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
     @Test void receivedPurchasePublishesHalfStarsAndMasksPrivateData() throws Exception {
         Client buyer = register(), farmer = farmer(); String p = product(farmer.id, 9); long order = received(buyer, farmer, p); long item = item(order);
         buyer.get("/orders/"+order).andExpect(jsonPath("$.items[0].canReview").value(true));

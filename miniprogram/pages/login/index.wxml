@@ -1,0 +1,52 @@
+<view class="page login-page safe-bottom">
+  <view class="brand"><image class="brand-icon" src="/assets/sprout.png" mode="aspectFit"/><text>禾风集</text></view>
+  <view class="intro">
+    <text class="page-title">欢迎回来</text>
+    <text class="page-subtitle">使用禾风集商城账号登录，农户身份将自动识别。</text>
+  </view>
+  <view class="login-card card">
+    <view class="login-methods">
+      <text class="login-method {{loginMode === 'password' ? 'active' : ''}}" data-mode="password" bindtap="switchMode">密码登录</text>
+      <text class="login-method {{loginMode === 'code' ? 'active' : ''}}" data-mode="code" bindtap="switchMode">验证码登录</text>
+    </view>
+    <form bindsubmit="submitLogin">
+      <label class="field">
+        <text>手机号</text>
+        <input type="number" name="phone" maxlength="11" placeholder="请输入手机号" value="{{phone}}" bindinput="onPhoneInput" disabled="{{!!submitting}}" />
+      </label>
+      <label wx:if="{{loginMode === 'password'}}" class="field password-field">
+        <text>密码</text>
+        <view class="password-input-wrap">
+          <input password="{{!showPassword}}" name="password" maxlength="64" placeholder="请输入商城密码" disabled="{{!!submitting}}" />
+          <view class="password-toggle" aria-label="{{showPassword ? '隐藏密码' : '显示密码'}}" bindtap="togglePassword"><view class="eye-icon {{showPassword ? 'open' : ''}}"></view></view>
+        </view>
+      </label>
+      <label wx:else class="field code-field">
+        <text>验证码</text>
+        <view class="code-input-wrap">
+          <input type="number" name="code" maxlength="6" placeholder="请输入 6 位验证码" disabled="{{!!submitting}}" />
+          <view class="send-code {{countdown > 0 || sendingCode ? 'disabled' : ''}}" bindtap="sendCode">{{sendingCode ? '发送中' : (countdown > 0 ? countdown + 's 后重发' : '获取验证码')}}</view>
+        </view>
+      </label>
+      <view class="login-options">
+        <checkbox-group bindchange="onRemember">
+          <label class="remember-label"><checkbox value="remember" color="#376b49" checked="{{rememberMe}}" disabled="{{!!submitting}}"/>记住我</label>
+        </checkbox-group>
+        <text class="forgot-link" bindtap="goForgot">忘记密码？</text>
+      </view>
+      <view class="agreement">
+        <checkbox-group bindchange="onAgreement">
+          <label class="agree-label"><checkbox value="agree" color="#376b49" checked="{{agreed}}" disabled="{{!!submitting}}"/>已阅读并同意</label>
+        </checkbox-group>
+        <text bindtap="terms">《用户协议》</text>和<text bindtap="privacy">《隐私政策》</text>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <button class="primary-button" form-type="submit" loading="{{!!submitting}}" disabled="{{!!submitting}}">登录</button>
+    </form>
+    <block wx:if="{{wechatEnabled}}">
+      <button class="secondary-button" loading="{{submitting === 'wechat'}}" disabled="{{!!submitting}}" bindtap="submitWechat">微信快捷登录</button>
+      <view class="hint">首次使用请先用商城账号登录，在账号设置中绑定微信。</view>
+    </block>
+  </view>
+  <view class="account-entry"><text>还没有账号？</text><text class="entry-link" bindtap="goRegister">注册账号</text></view>
+</view>

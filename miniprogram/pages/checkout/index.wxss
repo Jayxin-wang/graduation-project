@@ -1,0 +1,28 @@
+.checkout-page { padding-top: 24rpx; padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
+.address-card { display: flex; align-items: center; padding: 28rpx; }
+.address-icon { display: flex; align-items: center; justify-content: center; width: 62rpx; height: 62rpx; margin-right: 20rpx; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 30rpx; }
+.address-copy { flex: 1; min-width: 0; }
+.address-line { display: flex; align-items: baseline; }
+.address-name { color: var(--ink); font-size: 28rpx; font-weight: 600; }
+.address-phone { margin-left: 18rpx; color: var(--muted); font-size: 22rpx; }
+.address-detail { display: block; margin-top: 10rpx; color: var(--ink); font-size: 23rpx; }
+.address-arrow { color: #b4bbb3; font-size: 38rpx; }
+.goods-card, .summary-card { margin-top: 22rpx; padding: 26rpx; }
+.seller-line { display: flex; justify-content: space-between; color: var(--ink); font-size: 25rpx; }
+.goods-row { display: flex; align-items: center; margin-top: 24rpx; }
+.goods-image { display: flex; align-items: center; justify-content: center; width: 150rpx; height: 150rpx; border-radius: 14rpx; color: rgba(255,255,255,.75); font-size: 70rpx; }
+.goods-copy { flex: 1; min-width: 0; margin-left: 20rpx; }
+.goods-name, .goods-origin, .goods-price { display: block; }
+.goods-name { color: var(--ink); font-size: 27rpx; font-weight: 600; }
+.goods-origin { margin-top: 10rpx; color: var(--muted); font-size: 22rpx; }
+.goods-price { margin-top: 22rpx; color: var(--orange); font-size: 25rpx; }
+.goods-quantity { align-self: flex-start; color: var(--muted); font-size: 23rpx; }
+.summary-card view { display: flex; justify-content: space-between; padding: 12rpx 0; color: var(--muted); font-size: 24rpx; }
+.summary-total { margin-top: 12rpx; padding-top: 24rpx !important; border-top: 1rpx solid var(--line); color: var(--ink) !important; font-size: 27rpx !important; }
+.summary-total text:last-child { color: var(--orange); font-weight: 600; }
+.checkout-bar { position: fixed; right: 0; bottom: 0; left: 0; display: flex; align-items: center; padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); box-shadow: 0 -8rpx 24rpx rgba(40,62,44,.08); }
+.checkout-total { display: flex; align-items: baseline; min-width: 0; }
+.pay-label { color: var(--muted); font-size: 22rpx; }
+.pay-total { margin-left: 14rpx; color: var(--orange); font-size: 34rpx; font-weight: 600; }
+.buy-button { flex: 0 0 264rpx; width: 264rpx; margin: 0 0 0 auto; padding: 0; height: 78rpx; border-radius: 39rpx; background: var(--green); color: #fff; font-size: 26rpx; line-height: 78rpx; white-space: nowrap; }
+.payment-note { display: block; padding: 28rpx 0; color: var(--muted); font-size: 24rpx; text-align: center; }

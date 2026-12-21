@@ -33,7 +33,7 @@ public class AccountSecurityService {
     }
 
     /** 使用与资料编辑相同的用户行锁，串行处理手机号、密码、邮箱和注销，防止覆盖。 */
-    private Account verify(AuthDtos.UserView user, Long expectedId, String password) {
+    Account verify(AuthDtos.UserView user, Long expectedId, String password) {
         if (user == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "请先登录普通用户账号");
         if (!user.id().equals(expectedId)) throw new ApiException(HttpStatus.CONFLICT, "登录账号已变化，请重新打开设置页面");
         limiter.check("security-password:" + user.id(), 20, Duration.ofMinutes(10));

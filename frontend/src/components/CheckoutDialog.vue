@@ -7,7 +7,7 @@ import { currentUser } from '../stores/session.js';
 import { checkoutOpen, checkoutOrder, checkoutOwnerId, announceOrders } from '../stores/checkout.js';
 import { cart, cartEntries, unselected, subtotal, flushCart, loadCart, isOwnProduct } from '../stores/cart.js';
 import { orderApi } from '../api/orders.js';
-import { addressApi } from '../api/addresses.js';
+import { addressApi, fullAddress } from '../api/addresses.js';
 import { authErrorMessage } from '../api/auth.js';
 import { loadCatalog } from '../stores/catalog.js';
 import '../styles/orders.css';
@@ -29,7 +29,7 @@ let generation = 0;
 function validOwner(ownerId, task) { return task === generation && checkoutOpen.value && currentUser.value?.id === ownerId && checkoutOwnerId.value === ownerId; }
 function chooseAddress(id) {
   const value = addresses.value.find(a => a.id === id);
-  if (value) Object.assign(form, { recipient: value.recipient, phone: value.phone, address: [value.province, value.city, value.district, value.detailAddress].filter(Boolean).join(' ') });
+  if (value) Object.assign(form, { recipient: value.recipient, phone: value.phone, address: fullAddress(value) });
 }
 watch(checkoutOpen, async open => {
   const task = ++generation;
@@ -66,7 +66,7 @@ async function submit() {
     if (!(await formRef.value?.validate().catch(() => false))) return;
     await flushCart();
     if (!validOwner(ownerId, task)) return;
-    const selection = lines.value.map(p => ({ productId: p.id, quantity: cart.value[p.id] }));
+    const selection = lines.value.map(p => ({ productId: p.id, quantity: cart.value[p.id], expectedPrice: p.price }));
     if (!selection.length) throw new Error('请先勾选要结算的商品');
     const order = await orderApi.create({ expectedUserId: ownerId, ...form, items: selection });
     if (!validOwner(ownerId, task)) return;
@@ -75,7 +75,14 @@ async function submit() {
     announceOrders();
     // 服务端已移除本次选中项，重新读取；不要发送整份旧购物袋覆盖服务器。
     await loadCart(true);
-  } catch (error) { if (validOwner(ownerId, task)) errorText.value = error.isAxiosError ? authErrorMessage(error) : error.message; }
+  } catch (error) {
+    if (!validOwner(ownerId, task)) return;
+    errorText.value = error.isAxiosError ? authErrorMessage(error) : error.message;
+    if ([400, 409].includes(error.response?.status)) {
+      // 另一端可能已结算或更改商品，不自动重提订单。
+      await Promise.all([loadCart(true), loadCatalog()]);
+    }
+  }
   finally { if (task === generation) busy.value = false; }
 }
 async function pay() {
@@ -116,7 +123,7 @@ watch(() => currentUser.value?.id, () => { generation++; busy.value = false; loa
     </template>
     <div v-else v-loading="loading">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" :disabled="busy || loading" @submit.prevent="submit">
-        <el-form-item v-if="addresses.length" label="使用已保存的收货地址"><el-select v-model="addressId" style="width:100%" @change="chooseAddress"><el-option v-for="a in addresses" :key="a.id" :value="a.id" :label="a.recipient + ' · ' + a.province + a.city + a.district + a.detailAddress" /></el-select></el-form-item>
+        <el-form-item v-if="addresses.length" label="使用已保存的收货地址"><el-select v-model="addressId" style="width:100%" @change="chooseAddress"><el-option v-for="a in addresses" :key="a.id" :value="a.id" :label="a.recipient + ' · ' + fullAddress(a)" /></el-select></el-form-item>
         <p v-if="addressWarning" class="order-muted">{{ addressWarning }}</p>
         <div class="checkout-form-grid"><el-form-item label="收货人" prop="recipient"><el-input v-model="form.recipient" maxlength="30" /></el-form-item><el-form-item label="收货手机号" prop="phone"><el-input v-model="form.phone" maxlength="11" inputmode="tel" /></el-form-item></div>
         <el-form-item label="完整收货地址" prop="address"><el-input v-model="form.address" type="textarea" :rows="2" maxlength="200" placeholder="请填写省市区、街道及门牌号" /></el-form-item>

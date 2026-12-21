@@ -1,0 +1,14 @@
+{
+  "name": "hefengji-miniprogram",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:live": "node tests/catalog-live.cjs",
+    "test": "node ../scripts/sync-miniprogram-provenance.cjs --check && npm run typecheck && node tests/smoke.cjs && node tests/product-detail.cjs && node tests/assistant.cjs && node --test tests/regression.cjs"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "5.3.2",
+    "typescript": "5.9.3"
+  }
+}

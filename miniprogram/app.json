@@ -1,0 +1,78 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/category/index",
+    "pages/assistant/index",
+    "pages/cart/index",
+    "pages/user/index",
+    "pages/orders/index",
+    "pages/login/index",
+    "pages/register/index",
+    "pages/forgot-password/index",
+    "pages/search/index",
+    "pages/product-detail/index",
+    "pages/checkout/index",
+    "pages/orders/detail",
+    "pages/favorites/index",
+    "pages/address/index",
+    "pages/settings/index",
+    "pages/account-security/index",
+    "pages/profile-edit/index",
+    "pages/farmer/index",
+    "pages/farmer/products",
+    "pages/farmer/product-edit",
+    "pages/farmer/orders",
+    "pages/farmer/comments",
+    "pages/farmer/profile",
+    "pages/farmer-apply/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#f7f7f1",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "禾风集",
+    "backgroundColor": "#f7f7f1",
+    "backgroundTextStyle": "light",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "color": "#8b9186",
+    "selectedColor": "#376b49",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/nav/home.png",
+        "selectedIconPath": "assets/nav/home-active.png"
+      },
+      {
+        "pagePath": "pages/category/index",
+        "text": "分类",
+        "iconPath": "assets/nav/category.png",
+        "selectedIconPath": "assets/nav/category-active.png"
+      },
+      {
+        "pagePath": "pages/assistant/index",
+        "text": "小禾苗",
+        "iconPath": "assets/nav/assistant.png",
+        "selectedIconPath": "assets/nav/assistant-active.png"
+      },
+      {
+        "pagePath": "pages/cart/index",
+        "text": "购物车",
+        "iconPath": "assets/nav/cart.png",
+        "selectedIconPath": "assets/nav/cart-active.png"
+      },
+      {
+        "pagePath": "pages/user/index",
+        "text": "我的",
+        "iconPath": "assets/nav/user.png",
+        "selectedIconPath": "assets/nav/user-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

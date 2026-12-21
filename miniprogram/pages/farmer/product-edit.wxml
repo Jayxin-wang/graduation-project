@@ -1,0 +1,21 @@
+<view class="page product-edit-page safe-bottom">
+  <view class="page-heading"><text class="page-title">{{editing ? '编辑农产品' : '新增农产品'}}</text><text class="page-subtitle">保存后进入 Web 端共用的审核流程，图片从本地相册或相机上传。</text></view>
+  <view wx:if="{{loading}}" class="page-loading">正在读取商品…</view>
+  <block wx:else>
+    <view class="form-card card">
+      <view class="form-row"><text class="form-label">商品名称</text><input maxlength="80" value="{{form.name}}" placeholder="例如：高山脆甜苹果" data-field="name" bindinput="onInput" /></view>
+      <view class="form-row form-column"><text class="form-label">商品分类</text><scroll-view class="category-scroll" scroll-x enhanced show-scrollbar="{{false}}"><text wx:for="{{categories}}" wx:key="*this" class="category-chip {{form.category===item?'active':''}}" data-category="{{item}}" bindtap="selectCategory">{{item}}</text></scroll-view></view>
+      <view class="form-row"><text class="form-label">产地</text><input maxlength="80" value="{{form.origin}}" placeholder="例如：陕西 · 洛川" data-field="origin" bindinput="onInput" /></view>
+      <view class="form-row"><text class="form-label">售价</text><input type="digit" value="{{form.price}}" placeholder="保留两位小数" data-field="price" bindinput="onInput" /><text class="input-suffix">元</text></view>
+      <view class="form-row"><text class="form-label">规格</text><input maxlength="30" value="{{form.unit}}" placeholder="例如：/ 500g" data-field="unit" bindinput="onInput" /></view>
+      <view class="form-row"><text class="form-label">库存</text><input type="number" value="{{form.stock}}" placeholder="可售份数" data-field="stock" bindinput="onInput" /></view>
+      <view class="form-row"><text class="form-label">商品标签</text><input maxlength="30" value="{{form.badge}}" placeholder="例如：自然熟成" data-field="badge" bindinput="onInput" /></view>
+      <view class="form-row form-textarea"><text class="form-label">商品简介</text><textarea value="{{form.description}}" placeholder="介绍口感和食用方式" data-field="description" maxlength="200"></textarea></view>
+    </view>
+    <view class="image-editor card"><view class="image-head"><view><text class="tip-title">商品图片</text><text class="tip-desc">首张作为封面，最多8张</text></view><text class="image-count">{{imageItems.length}} / 8</text></view>
+      <view class="image-grid"><view wx:for="{{imageItems}}" wx:key="src" class="image-item"><image src="{{item.src}}" mode="aspectFill" /><text class="remove-image" data-index="{{index}}" catchtap="removeImage">×</text><text wx:if="{{index===0}}" class="cover-tag">封面</text></view><view wx:if="{{imageItems.length<8}}" class="add-image" bindtap="chooseImages"><text class="add-symbol">＋</text><text>添加图片</text></view></view>
+      <text class="image-note">图片上传到禾风集服务器后，Web 商城和小程序共用。</text>
+    </view>
+    <button class="save-button" bindtap="saveProduct" loading="{{saving}}" disabled="{{saving || submitted}}">{{editing?'保存修改':'提交审核'}}</button>
+  </block>
+</view>

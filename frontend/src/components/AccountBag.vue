@@ -7,7 +7,7 @@
 import { RouterLink } from 'vue-router';
 import AccountIcon from './AccountIcon.vue';
 import { cart, cartEntries, unselected, selectedCount, subtotal, allSelected, partiallySelected,
-  cartLoading, cartError, isOwnProduct, changeQuantity, removeFromCart, selectCartItem, selectAllCartItems } from '../stores/cart.js';
+  cartLoading, cartError, cartNotice, isOwnProduct, changeQuantity, removeFromCart, selectCartItem, selectAllCartItems } from '../stores/cart.js';
 import { openCheckout as checkout } from '../stores/checkout.js';
 
 </script>
@@ -15,7 +15,7 @@ import { openCheckout as checkout } from '../stores/checkout.js';
 <template>
   <div class="account-bag">
     <p v-if="cartLoading" class="account-data-status">正在从服务器加载购物袋...</p>
-    <p v-if="cartError" class="account-data-error" role="alert">{{ cartError }}</p>
+    <p v-if="cartError || cartNotice" class="account-data-error" role="alert">{{ cartError || cartNotice }}</p>
     <template v-if="cartEntries.length">
       <div class="account-bag-toolbar">
         <label><input class="account-bag-select-all" type="checkbox" :checked="allSelected" :indeterminate.prop="partiallySelected" @change="selectAllCartItems($event.target.checked)" />全选</label>

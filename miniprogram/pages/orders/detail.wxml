@@ -1,0 +1,49 @@
+<view wx:if="{{order}}" class="page order-detail-page safe-bottom">
+  <view class="status-card">
+    <text class="status-title">{{order.statusLabel}}</text>
+    <text class="status-desc">{{order.createdAt}} · 模拟交易，不会实际扣款</text>
+    <text wx:if="{{order.status === 'PARTIAL_SHIPPED'}}" class="status-desc">商品分批发出，请按下方明细确认收货。</text>
+  </view>
+  <view class="detail-section card">
+    <view class="section-heading"><text>订单信息</text><text class="copy-button" bindtap="copyOrderNo">复制订单号</text></view>
+    <view class="info-row"><text>订单编号</text><text>#{{order.id}}</text></view>
+    <view class="info-row"><text>收货人</text><text>{{order.recipient}}　{{order.phone}}</text></view>
+    <view class="info-row"><text>收货地址</text><text class="info-value">{{order.address}}</text></view>
+    <view wx:for="{{order.interventions}}" wx:key="index" class="info-row"><text>售后介入</text><text class="info-value">{{item.reason}}</text></view>
+  </view>
+  <view class="detail-section card">
+    <view class="section-heading">商品清单</view>
+    <view wx:for="{{order.lines}}" wx:key="id" class="line-item">
+      <view class="order-goods">
+        <image class="goods-image" src="{{item.image}}" mode="aspectFill" />
+        <view class="goods-copy"><text class="goods-name">{{item.productName}}</text><text class="goods-spec">{{item.merchant}} · {{item.unit}}</text></view>
+        <view class="goods-price"><text>¥{{item.price}}</text><text>×{{item.quantity}}</text></view>
+      </view>
+      <view class="line-actions">
+        <view class="line-state"><text>{{item.reviewed ? '已评价' : item.statusLabel}}</text><text wx:if="{{item.trackingNumber}}" class="goods-spec" user-select>物流单号 {{item.trackingNumber}}</text></view>
+        <button wx:if="{{item.status === 'SHIPPED'}}" class="line-button" data-id="{{item.id}}" data-action="receipt" disabled="{{busy || loading}}" bindtap="act">确认收货</button>
+        <button wx:elif="{{item.canReview}}" class="line-button" data-id="{{item.id}}" disabled="{{busy || loading}}" bindtap="toggleReview">{{reviewId === item.id ? '收起' : '去评价'}}</button>
+      </view>
+      <view wx:if="{{item.canReview && reviewId === item.id}}" class="review-panel">
+        <view class="rating-row" wx:for="{{dimensions}}" wx:for-index="dimension" wx:for-item="label" wx:key="*this">
+          <text>{{label}}</text>
+          <text wx:for="{{stars}}" wx:for-item="star" wx:key="*this" class="star {{ratings[dimension] >= star ? 'rated' : ''}}" data-dimension="{{dimension}}" data-value="{{star}}" bindtap="rate">★</text>
+        </view>
+        <textarea class="review-text" value="{{content}}" placeholder="分享商品口感、包装或收货体验…" maxlength="500" bindinput="onReviewInput" />
+        <button class="primary-button" loading="{{busy}}" disabled="{{busy || loading}}" bindtap="submitReview">提交评价</button>
+      </view>
+    </view>
+    <view class="amount-row"><text>订单合计</text><text>¥{{order.total}}</text></view>
+    <view wx:if="{{order.status === 'REFUNDED'}}" class="info-row"><text>模拟退款</text><text>¥{{order.total}}</text></view>
+  </view>
+  <view class="detail-actions" wx:if="{{order.canCancel}}">
+    <button class="secondary-button" data-action="cancel" disabled="{{busy || loading}}" bindtap="act">{{order.status === 'PAID' ? '取消并退款' : '取消订单'}}</button>
+    <button wx:if="{{order.status === 'UNPAID'}}" class="primary-button" data-action="pay" disabled="{{busy || loading}}" bindtap="act">模拟支付</button>
+  </view>
+  <view class="back-link" bindtap="goOrders">返回订单列表</view>
+</view>
+<view wx:elif="{{loading}}" class="empty-state">正在加载订单…</view>
+<view wx:else class="empty-state">{{error || '当前账号下没有这笔订单'}}
+  <view class="back-link" bindtap="refresh">重新加载</view>
+  <view class="back-link" bindtap="goOrders">返回订单列表</view>
+</view>

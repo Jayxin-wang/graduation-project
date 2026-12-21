@@ -1,0 +1,44 @@
+<view class="page cart-page">
+  <view class="page-heading">
+    <view class="title-line"><text class="page-title">购物车</text><text wx:if="{{cartCount}}" class="cart-count">{{cartCount}}</text></view>
+    <text class="page-subtitle">把喜欢的当季好物先放在这里。</text>
+  </view>
+  <view wx:if="{{!role}}" class="empty-state card">登录后查看你的购物车
+    <button class="secondary-button" bindtap="goUser">去登录</button>
+  </view>
+  <view wx:elif="{{!lines.length}}" class="empty-state">
+    <text class="empty-icon">＋</text>
+    <text>购物车还是空的</text>
+    <button class="secondary-button" bindtap="goHome">去逛逛</button>
+  </view>
+  <block wx:else>
+    <view class="cart-list card">
+      <view wx:for="{{lines}}" wx:key="id" class="cart-row">
+        <view class="check {{item.selected ? 'checked' : ''}}" data-id="{{item.product.id}}" data-selected="{{item.selected ? 0 : 1}}" bindtap="selectLine">{{item.selected ? '✓' : ''}}</view>
+        <image class="cart-image" src="{{item.product.image}}" mode="aspectFill" data-id="{{item.product.id}}" bindtap="onProductTap" />
+        <view class="cart-copy" data-id="{{item.product.id}}" bindtap="onProductTap">
+          <text class="cart-name">{{item.product.name}}</text>
+          <text class="cart-meta">{{item.product.origin}} · {{item.product.unit}}</text>
+          <text class="cart-price">¥{{item.product.price}} {{item.product.status !== 'ON_SALE' ? '已下架' : item.quantity > item.product.stock ? '库存不足' : ''}}</text>
+        </view>
+        <view class="stepper">
+          <text data-id="{{item.product.id}}" data-amount="-1" bindtap="step">−</text>
+          <text>{{item.quantity}}</text>
+          <text data-id="{{item.product.id}}" data-amount="1" bindtap="step">＋</text>
+        </view>
+      </view>
+    </view>
+    <view class="cart-footer safe-bottom">
+      <view class="selection" bindtap="selectAll">
+        <view class="check {{allSelected ? 'checked' : ''}}">{{allSelected ? '✓' : ''}}</view>
+        <text>全选</text>
+      </view>
+      <view class="footer-actions">
+        <view class="footer-total">
+          <text>合计：<text class="footer-total-price">¥{{total}}</text></text>
+        </view>
+        <button class="checkout-button" bindtap="checkout">去结算{{selectedCount ? '（' + selectedCount + '）' : ''}}</button>
+      </view>
+    </view>
+  </block>
+</view>

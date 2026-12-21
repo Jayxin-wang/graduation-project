@@ -1,0 +1,16 @@
+<view class="page comments-page safe-bottom">
+  <view class="comments-head"><text class="page-title">评论管理</text><text class="page-subtitle">顾客评价与 Web 端共用 · 共 {{total}} 条</text></view>
+  <scroll-view class="filter-tabs" scroll-x show-scrollbar="{{false}}"><text wx:for="{{filters}}" wx:key="*this" class="filter-tab {{active === item ? 'active' : ''}}" data-filter="{{item}}" bindtap="selectFilter">{{item}}</text></scroll-view>
+  <view wx:if="{{error}}" class="page-error"><text>{{error}}</text><button bindtap="retry">重新加载</button></view>
+  <view wx:elif="{{loading && !comments.length}}" class="page-loading">正在同步评论…</view>
+  <view wx:elif="{{!comments.length}}" class="empty-state">暂无{{active === '全部评价' ? '' : active}}评价</view>
+  <view wx:for="{{comments}}" wx:key="id" class="comment-card card">
+    <view class="comment-product"><image class="comment-product-image" src="{{item.imageUrl}}" mode="aspectFill" /><view><text class="comment-product-name">{{item.productName}}</text><text class="comment-time">{{item.timeText}}</text></view><text class="comment-rating">{{item.ratingText}}</text></view>
+    <view class="comment-user"><view class="comment-avatar">{{item.buyerInitial}}</view><text>{{item.buyerNickname || '匿名用户'}}</text></view>
+    <text class="comment-content">{{item.content}}</text>
+    <view wx:if="{{item.reviewImages && item.reviewImages.length}}" class="review-photos"><image wx:for="{{item.reviewImages}}" wx:for-item="photo" wx:key="*this" src="{{photo}}" mode="aspectFill" data-id="{{item.id}}" data-index="{{index}}" bindtap="previewReviewImage" /><text class="photo-count">顾客返图 {{item.reviewImages.length}} 张</text></view>
+    <view wx:if="{{item.reply}}" class="reply-box"><text class="reply-label">你的回复</text><text class="reply-content">{{item.reply}}</text><button class="reply-button" bindtap="reply" data-id="{{item.id}}">修改回复</button></view>
+    <button wx:else class="reply-button" bindtap="reply" data-id="{{item.id}}">回复评价</button>
+  </view>
+  <button wx:if="{{hasMore}}" class="load-more" bindtap="loadMore" loading="{{loading}}">{{loading ? '加载中…' : '加载更多评价'}}</button>
+</view>

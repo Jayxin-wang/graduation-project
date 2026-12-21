@@ -1,5 +1,12 @@
 /** 收货地址接口：沿用 HttpOnly 登录 Cookie 和商城 CSRF 校验，不在浏览器保存地址。 */
 import { http, writeRequest } from './auth.js';
+// 旧版小程序曾用“未填写”补齐地区字段，不能把占位文字拼进订单地址。
+export function addressRegion({ province, city, district }) {
+  return [province, city, district].filter(part => part && part !== '未填写').join(' ');
+}
+export function fullAddress(address) {
+  return [addressRegion(address), address.detailAddress].filter(Boolean).join(' ');
+}
 export const addressApi = {
   async list() { return (await http.get('/addresses')).data; },
   create: body => writeRequest('post', '/addresses', body),

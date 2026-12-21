@@ -90,6 +90,29 @@ class FarmerImageIntegrationTest {
         assertThat(Files.isRegularFile(IMAGES.resolve(url.substring(FarmerImageStorage.URL_PREFIX.length())))).isTrue();
     }
 
+    @Test void miniApplicationPhotosAndStatusAreSharedWithWeb() throws Exception {
+        var login = mvc.perform(post("/api/auth/mini-password").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("phone", browser.phone, "password", PASSWORD, "agreed", true))))
+                .andExpect(status().isOk()).andReturn();
+        String auth = "Bearer " + json.readTree(login.getResponse().getContentAsString()).path("token").asText();
+        String path = "/api/auth/mini-farmer-application";
+        var upload = mvc.perform(multipart(path + "/images").file(png(80, 40)).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andReturn();
+        String photo = json.readTree(upload.getResponse().getContentAsString()).path("url").asText();
+        mvc.perform(get(photo).servletPath(photo).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG));
+        var body = application("");
+        body.remove("baseImage");
+        body.put("baseImages", List.of(photo));
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, auth)
+                        .content(json.writeValueAsBytes(body)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.application.status").value("PENDING"));
+        browser.getUrl("/api/account/farmer-application").andExpect(status().isOk())
+                .andExpect(jsonPath("$.application.baseImages[0]").value(photo))
+                .andExpect(jsonPath("$.application.status").value("PENDING"));
+        browser.getUrl(photo).andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG));
+    }
+
     @Test void uploadedIdentityAndBaseImagesRemainSeparate() throws Exception {
         String base = upload(browser, png(80, 40));
         String identity = upload(browser, png(40, 60));
@@ -277,6 +300,7 @@ class FarmerImageIntegrationTest {
     private Client registerClient() throws Exception {
         Client client = new Client();
         String phone = Long.toString(NEXT_PHONE.incrementAndGet());
+        client.phone = phone;
         var codeResponse = client.post("/auth/codes", Map.of("phone", phone, "purpose", "REGISTER")).andExpect(status().isOk()).andReturn();
         String code = json.readTree(codeResponse.getResponse().getContentAsString()).path("developmentCode").asText();
         var result = client.post("/auth/register", Map.of("phone", phone, "password", PASSWORD, "agreed", true, "code", code))
@@ -294,6 +318,7 @@ class FarmerImageIntegrationTest {
     /** 保持 Cookie、获取真实 CSRF 令牌，让测试同时经过登录与安全过滤链。 */
     class Client {
         final Map<String, String> cookies = new LinkedHashMap<>();
+        String phone;
         Long ownerId;
         MockHttpServletRequestBuilder withCookies(MockHttpServletRequestBuilder request) {
             return cookies.isEmpty() ? request : request.cookie(cookies.entrySet().stream()

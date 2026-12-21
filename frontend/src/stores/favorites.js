@@ -73,26 +73,34 @@ export async function loadFavorites(force = false) {
   }
 }
 
-function persistFavorites(ownerId, revision, previous) {
+function persistFavorites(ownerId, revision) {
   const snapshot = [...savedFavorites.value];
+  const generation = loadGeneration;
   writeChain = writeChain.catch(() => {}).then(async () => {
-    if (currentUser.value?.id !== ownerId) return;
+    if (currentUser.value?.id !== ownerId || generation !== loadGeneration) return;
     try {
       const response = await shoppingApi.saveFavorites({
         expectedUserId: ownerId,
+        expectedFavorites: [...lastServerFavorites],
         items: snapshot.map(productId => ({ productId, quantity: 1, selected: true }))
       });
-      if (currentUser.value?.id !== ownerId || response.ownerId !== ownerId) return;
-      if (revision !== writeGeneration) return;
+      if (currentUser.value?.id !== ownerId || response.ownerId !== ownerId || generation !== loadGeneration) return;
+      if (revision !== writeGeneration) {
+        lastServerFavorites = normalizedIds(response.favoriteIds);
+        return;
+      }
       updateFromServer(ownerId, response.favoriteIds);
       favoritesError.value = '';
     } catch (error) {
       // 只有最后一次操作失败时才回滚，避免旧请求失败覆盖用户随后已经完成的新操作。
-      if (revision === writeGeneration && currentUser.value?.id === ownerId) {
+      if (generation !== loadGeneration || currentUser.value?.id !== ownerId) return;
+      if (error.response?.status === 409) {
+        await loadFavorites(true);
+        if (currentUser.value?.id === ownerId) favoritesError.value = authErrorMessage(error);
+      } else if (revision === writeGeneration) {
         savedFavorites.value = new Set(lastServerFavorites);
         favoritesError.value = authErrorMessage(error);
       }
-      if (revision === writeGeneration && previous) lastServerFavorites = new Set(previous);
     }
   });
   return writeChain;
@@ -102,12 +110,11 @@ function persistFavorites(ownerId, revision, previous) {
 export function toggleFavorite(id) {
   if (!currentUser.value || !knownId(id)) return false;
   const ownerId = currentUser.value.id;
-  const previous = new Set(savedFavorites.value);
-  const next = new Set(previous);
+  const next = new Set(savedFavorites.value);
   next.has(id) ? next.delete(id) : next.add(id);
   savedFavorites.value = next;
   const revision = ++writeGeneration;
-  void persistFavorites(ownerId, revision, previous);
+  void persistFavorites(ownerId, revision);
   return true;
 }
 
@@ -134,3 +141,22 @@ watch(currentUser, (user, previous) => {
 }, { immediate: true });
 
 clearLegacyStorage();
+
+let focusRequest = 0;
+async function refreshFavoritesOnFocus() {
+  const request = ++focusRequest;
+  const ownerId = currentUser.value?.id, generation = loadGeneration, revision = writeGeneration;
+  if (!ownerId || favoritesLoading.value) return;
+  await writeChain;
+  const unchanged = () => request === focusRequest && ownerId === currentUser.value?.id && generation === loadGeneration && revision === writeGeneration;
+  if (!unchanged()) return;
+  try {
+    const response = await shoppingApi.favorites();
+    if (unchanged() && response.ownerId === ownerId) {
+      updateFromServer(ownerId, response.favoriteIds);
+      favoritesError.value = '';
+    }
+  } catch { /* 保留上一次已确认的数据。 */ }
+}
+window.addEventListener('focus', refreshFavoritesOnFocus);
+if (import.meta.hot) import.meta.hot.dispose(() => window.removeEventListener('focus', refreshFavoritesOnFocus));

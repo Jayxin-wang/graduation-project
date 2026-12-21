@@ -1,0 +1,2 @@
+@import "../../pages/login/index.wxss";
+.register-agreement { margin-top: 26rpx; }

@@ -1,0 +1,23 @@
+.page-heading { margin-bottom: 28rpx; }
+.address-card { margin-bottom: 20rpx; padding: 28rpx; }
+.address-list-card { display: block; }
+.address-edit-card { display: block; }
+
+.address-body { min-width: 0; }
+.address-top { display: flex; align-items: center; }
+.address-name { color: var(--ink); font-size: 29rpx; font-weight: 600; }
+.address-phone { margin-left: 20rpx; color: var(--muted); font-size: 23rpx; }
+.default-tag { margin-left: auto; padding: 6rpx 12rpx; border-radius: 6rpx; background: var(--green-soft); color: var(--green); font-size: 20rpx; }
+.address-detail { display: block; margin-top: 18rpx; color: var(--ink); font-size: 24rpx; line-height: 1.6; }
+.address-footer { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin-top: 24rpx; }
+.address-default-control { display: flex; flex: 1; align-items: center; min-width: 0; gap: 10rpx; color: var(--green); font-size: 22rpx; }
+.address-check { display: flex; flex: 0 0 38rpx; align-items: center; justify-content: center; width: 38rpx; height: 38rpx; border: 2rpx solid #c9d0c5; border-radius: 50%; color: #fff; font-size: 23rpx; }
+.address-check.checked { border-color: var(--green); background: var(--green); }
+.address-actions { display: flex; justify-content: flex-end; gap: 30rpx; margin-top: 24rpx; color: var(--green); font-size: 22rpx; }
+.address-footer .address-actions { flex: 0 0 auto; gap: 26rpx; margin-top: 0; }
+.add-button { display: flex; align-items: center; justify-content: center; width: 100%; height: 82rpx; border: 1rpx dashed var(--green); border-radius: 41rpx; background: #fff; color: var(--green); font-size: 27rpx; line-height: 1; }
+.address-card input { height: 96rpx; font-size: 27rpx; border-bottom: 1rpx solid var(--line); }
+.default-choice { display: flex; align-items: center; margin-top: 18rpx; color: var(--muted); font-size: 23rpx; }
+.default-choice checkbox { transform: scale(.8); }
+.address-actions button { flex: 1; margin: 0; }
+.address-actions text { padding: 12rpx 0; font-size: 24rpx; }

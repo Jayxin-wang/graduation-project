@@ -1,0 +1,95 @@
+.user-page { padding-top: 28rpx; background: #f7f8f2; }
+.profile-card { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 250rpx; padding: 34rpx 30rpx; overflow: hidden; border: 1rpx solid #dce6ce; background: linear-gradient(110deg, #edf3e3, #f4f5e8); }
+.profile-main { position: relative; z-index: 1; display: flex; align-items: center; flex: 1; min-width: 0; margin-right: 16rpx; }
+.avatar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 112rpx; height: 112rpx; margin-right: 24rpx; border: 5rpx solid #fbfcf4; border-radius: 50%; background: #e2ebd4; color: #42623b; font-size: 38rpx; box-shadow: 0 0 0 1rpx #d8e3c9; }
+.avatar-image { object-fit: cover; }
+.profile-copy { display: flex; flex-direction: column; min-width: 0; }
+.profile-kicker { margin-bottom: 10rpx; color: #819168; font-size: 18rpx; letter-spacing: 4rpx; }
+.profile-name-row { display: flex; align-items: center; gap: 12rpx; min-width: 0; }
+.profile-name { max-width: 330rpx; overflow: hidden; color: #314e30; font-size: 34rpx; font-weight: 500; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.ui-icon { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; color: #829b6c; }
+.edit-button { display: flex; align-items: center; justify-content: center; width: 48rpx; height: 48rpx; border-radius: 50%; background: #ffffffaa; color: #6a825a; }
+.edit-button image { width: 26rpx; height: 26rpx; }
+.icon-pencil::before { width: 24rpx; height: 8rpx; border: 3rpx solid currentColor; border-radius: 2rpx; transform: rotate(-45deg); content: ''; }
+.icon-pencil::after { position: absolute; width: 7rpx; height: 7rpx; border-left: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor; transform: translate(-11rpx, 11rpx) rotate(45deg); content: ''; }
+.profile-desc { margin-top: 10rpx; color: var(--muted); font-size: 23rpx; }
+.profile-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 10rpx; }
+.profile-tag { display: inline-flex; align-items: center; min-height: 30rpx; max-width: 260rpx; padding: 3rpx 10rpx; overflow: hidden; border: 1rpx solid #dfe7d2; border-radius: 6rpx; background: #f9fbf2cc; color: #8b9a78; font-size: 19rpx; text-overflow: ellipsis; white-space: nowrap; }
+.gender-tag { border-color: #d1e3ec; background: #eef7fc; color: #5c91ae; }
+.region-tag { gap: 5rpx; }
+.region-tag image { width: 20rpx; height: 20rpx; }
+.tag-location { width: 20rpx; height: 20rpx; color: currentColor; }
+.icon-location::before { width: 14rpx; height: 14rpx; border: 3rpx solid currentColor; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); content: ''; }
+.icon-location::after { position: absolute; width: 4rpx; height: 4rpx; border-radius: 50%; background: currentColor; content: ''; }
+.profile-signature { max-width: 430rpx; margin-top: 12rpx; overflow: hidden; color: #7c896d; font-size: 21rpx; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.arrow-icon { display: inline-block; width: 13rpx; height: 13rpx; border-right: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor; transform: rotate(-45deg); }
+.inline-arrow { width: 11rpx; height: 11rpx; border-width: 2rpx; }
+.profile-flower { position: absolute; z-index: 0; top: 18rpx; right: 30rpx; width: 126rpx; height: 126rpx; opacity: .7; border-radius: 50%; background: repeating-conic-gradient(from 0deg, transparent 0deg 12deg, #d9e5c1 12deg 19deg, transparent 19deg 45deg); }
+.profile-flower::after { position: absolute; top: 50%; left: 50%; width: 30rpx; height: 30rpx; border-radius: 50%; background: #d9e5c1; transform: translate(-50%, -50%); content: ''; }
+.profile-card button { position: relative; z-index: 2; flex-shrink: 0; white-space: nowrap; padding: 0; }
+.profile-card .login-button { width: 136rpx; height: 68rpx; margin: 0; border-radius: 34rpx; background: var(--green); color: #fff; font-size: 24rpx; line-height: 68rpx; }
+.retry { padding: 28rpx; color: var(--green); text-align: center; font-size: 24rpx; }
+
+.orders-card { margin-top: 24rpx; padding: 28rpx 24rpx 18rpx; border: 1rpx solid #e2e7d9; background: #fffefa; }
+.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; min-width: 0; padding: 0 4rpx 22rpx; border-bottom: 1rpx solid #edf0e6; }
+.card-title { display: flex; flex: 0 0 auto; align-items: center; gap: 14rpx; color: #43563c; font-size: 29rpx; font-weight: 600; white-space: nowrap; }
+.card-title-icon { display: block; flex: 0 0 auto; width: 30rpx; height: 34rpx; }
+.icon-orders::before { width: 25rpx; height: 29rpx; border: 3rpx solid currentColor; border-radius: 3rpx; content: ''; }
+.icon-orders::after { position: absolute; width: 13rpx; height: 3rpx; background: currentColor; box-shadow: 0 7rpx currentColor, 0 14rpx currentColor; transform: translateX(-1rpx); content: ''; }
+.view-all { display: flex; flex: 0 0 auto; align-items: center; gap: 10rpx; color: #8a9978; font-size: 21rpx; line-height: 1.4; white-space: nowrap; }
+.view-all image { display: block; flex: 0 0 auto; width: 22rpx; height: 22rpx; }
+.order-statuses { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6rpx; padding-top: 18rpx; }
+.order-status-item { position: relative; display: flex; align-items: center; flex-direction: column; justify-content: center; min-height: 122rpx; padding: 10rpx 3rpx; border-radius: 12rpx; color: #738269; }
+.order-status-item:active { background: #f0f5e9; color: var(--green); }
+.status-icon-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 58rpx; height: 58rpx; margin-bottom: 12rpx; color: #8b9f72; }
+.status-icon { display: block; width: 52rpx; height: 52rpx; }
+.status-icon-unpaid::before { width: 20rpx; height: 14rpx; border: 3rpx solid currentColor; border-radius: 2rpx; content: ''; }
+.status-icon-unpaid::after { position: absolute; width: 6rpx; height: 6rpx; border-radius: 50%; background: currentColor; content: ''; }
+.status-icon-unshipped::before { width: 22rpx; height: 22rpx; border: 3rpx solid currentColor; transform: rotate(45deg); content: ''; }
+.status-icon-unshipped::after { position: absolute; width: 3rpx; height: 25rpx; background: currentColor; transform: rotate(45deg); content: ''; }
+.status-icon-unreceived::before { width: 23rpx; height: 13rpx; border: 3rpx solid currentColor; border-radius: 2rpx; content: ''; }
+.status-icon-unreceived::after { position: absolute; bottom: 15rpx; width: 6rpx; height: 6rpx; border: 2rpx solid currentColor; border-radius: 50%; box-shadow: 12rpx 0 0 -2rpx #fffefa, 12rpx 0 0 0 currentColor; content: ''; }
+.status-icon-unreviewed::before { width: 23rpx; height: 17rpx; border: 3rpx solid currentColor; border-radius: 4rpx; content: ''; }
+.status-icon-unreviewed::after { position: absolute; bottom: 13rpx; right: 13rpx; width: 7rpx; height: 7rpx; border-right: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor; transform: rotate(45deg); content: ''; }
+.status-icon-afterSale::before { width: 23rpx; height: 23rpx; border: 3rpx solid currentColor; border-left-color: transparent; border-radius: 50%; content: ''; }
+.status-icon-afterSale::after { position: absolute; top: 12rpx; right: 12rpx; width: 8rpx; height: 8rpx; border-top: 3rpx solid currentColor; border-right: 3rpx solid currentColor; transform: rotate(25deg); content: ''; }
+.status-count { position: absolute; top: -7rpx; right: -11rpx; display: flex; align-items: center; justify-content: center; min-width: 28rpx; height: 28rpx; padding: 0 6rpx; border-radius: 16rpx; background: #e85f55; color: #fff; font-size: 17rpx; line-height: 28rpx; }
+.status-label { min-height: 34rpx; color: inherit; text-align: center; font-size: 21rpx; line-height: 1.5; }
+
+.shortcut-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16rpx; margin-top: 22rpx; }
+.shortcut-card { position: relative; display: flex; align-items: flex-start; min-width: 0; min-height: 150rpx; padding: 24rpx 20rpx; border: 1rpx solid #e2e7d9; background: #fffefa; }
+.shortcut-card:active { border-color: #b7c9a4; background: #f0f5e9; }
+.shortcut-icon { flex: 0 0 auto; width: 42rpx; height: 42rpx; margin-right: 14rpx; }
+.icon-heart::before, .icon-heart::after { position: absolute; width: 19rpx; height: 28rpx; border: 3rpx solid currentColor; border-bottom: 0; border-radius: 18rpx 18rpx 0 0; content: ''; }
+.icon-heart::before { left: 8rpx; transform: rotate(-45deg); transform-origin: 100% 100%; }
+.icon-heart::after { left: 15rpx; transform: rotate(45deg); transform-origin: 0 100%; }
+.icon-bag::before { width: 27rpx; height: 25rpx; border: 3rpx solid currentColor; border-radius: 3rpx; content: ''; }
+.icon-bag::after { position: absolute; top: 5rpx; width: 13rpx; height: 10rpx; border: 3rpx solid currentColor; border-bottom: 0; border-radius: 10rpx 10rpx 0 0; content: ''; }
+.icon-settings::before { width: 23rpx; height: 23rpx; border: 3rpx solid currentColor; border-radius: 50%; content: ''; }
+.icon-settings::after { width: 9rpx; height: 9rpx; border: 3rpx solid currentColor; border-radius: 50%; background: #fffefa; content: ''; }
+.shortcut-copy { min-width: 0; }
+.shortcut-title { display: block; overflow: hidden; color: #45573e; font-size: 24rpx; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.shortcut-desc { display: block; margin-top: 12rpx; color: #99a08f; font-size: 18rpx; line-height: 1.5; }
+.shortcut-arrow { position: absolute; top: 24rpx; right: 18rpx; width: 12rpx; height: 12rpx; color: #8a9978; }
+.settings-card { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; padding: 0 28rpx; min-height: 92rpx; border: 1rpx solid #e2e7d9; background: #fffefa; color: var(--ink); font-size: 25rpx; }
+.menu-label { display: flex; align-items: center; }
+.menu-icon { width: 34rpx; height: 34rpx; margin-right: 14rpx; }
+.menu-arrow { width: 22rpx; height: 22rpx; }
+.farmer-entry { display: flex; align-items: center; justify-content: space-between; margin-top: 24rpx; padding: 28rpx 30rpx; border-radius: 20rpx; background: var(--green-dark); color: #fff; }
+.farmer-kicker { display: block; color: #b8d1bc; font-size: 18rpx; letter-spacing: 3rpx; }
+.farmer-title { display: block; margin-top: 12rpx; font-size: 27rpx; }
+.farmer-arrow { width: 25rpx; height: 25rpx; }
+.user-note { padding: 50rpx 0 20rpx; color: #a8afa7; text-align: center; font-size: 21rpx; }
+
+@media (max-width: 380px) {
+  .profile-card { padding: 28rpx 22rpx; }
+  .avatar { width: 96rpx; height: 96rpx; margin-right: 16rpx; }
+  .profile-name { max-width: 250rpx; font-size: 30rpx; }
+  .profile-tags { gap: 4rpx; }
+  .profile-tag { padding: 2rpx 6rpx; font-size: 17rpx; }
+  .shortcut-grid { gap: 8rpx; }
+  .shortcut-card { padding: 18rpx 10rpx; }
+  .shortcut-icon { margin-right: 7rpx; font-size: 34rpx; }
+  .shortcut-title { font-size: 21rpx; }
+  .shortcut-desc { font-size: 16rpx; }
+}

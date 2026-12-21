@@ -14,7 +14,9 @@ public final class ShoppingDtos {
                               @Min(1) @Max(999) Integer quantity,
                               Boolean selected) {}
     public record UpdateRequest(@NotNull @Positive Long expectedUserId,
-                                @NotNull @Size(max = 200) List<@Valid ItemRequest> items) {}
+                                @NotNull @Size(max = 200) List<@Valid ItemRequest> items,
+                                @Size(max = 200) Map<String, CartItem> expectedCart,
+                                @Size(max = 200) List<@NotNull @Size(max = 48) String> expectedFavorites) {}
     public record Snapshot(Long ownerId, List<String> favoriteIds,
                            Map<String, CartItem> cart, Instant updatedAt) {}
     public record CartItem(int quantity, boolean selected) {}

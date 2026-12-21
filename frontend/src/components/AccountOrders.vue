@@ -147,6 +147,13 @@ async function showAfterSale(order) {
   finally { if (task === saleVersion) afterSaleLoading.value = false; }
 }
 function onStorage(event) { if (event.key === 'he-feng-ji-orders-updated') void load(); }
+function onFocus() {
+  if (busy.value || addressOpen.value || reviewOpen.value || receiptOpen.value) return;
+  if (!loading.value) void load();
+  if (detailOpen.value && detail.value && !detailLoading.value) void showDetail(detail.value);
+}
+window.addEventListener('focus', onFocus);
+onBeforeUnmount(() => window.removeEventListener('focus', onFocus));
 window.addEventListener('storage', onStorage);
 watch([() => currentUser.value?.id, () => props.filter], () => {
   page.value = 1; contextVersion++; detailVersion++; saleVersion++;

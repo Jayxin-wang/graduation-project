@@ -9,7 +9,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import AccountIcon from './AccountIcon.vue';
 import AddressRegionPicker from './AddressRegionPicker.vue';
 import { currentUser } from '../stores/session.js';
-import { addressApi, addressError } from '../api/addresses.js';
+import { addressApi, addressError, addressRegion } from '../api/addresses.js';
 
 const addresses = ref([]);
 const limit = ref(20);
@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
               <span v-if="address.defaultAddress" class="address-default-badge">默认地址</span><span v-if="address.label" class="address-label">{{ address.label }}</span>
             </div>
             <div class="address-recipient"><strong>{{ address.recipient }}</strong><span>{{ address.phone }}</span></div>
-            <p class="address-area">{{ address.province }} {{ address.city }} {{ address.district }}</p>
+            <p class="address-area">{{ addressRegion(address) }}</p>
             <p class="address-detail">{{ address.detailAddress }}</p>
             <div class="address-card-footer"><span v-if="address.defaultAddress" class="address-default-note">下单时优先选择</span>
               <button v-else type="button" class="address-set-default" :disabled="mutating" @click="makeDefault(address)">设为默认</button>

@@ -2,7 +2,8 @@ node_modules/
 dist/
 .backups/
 backend/target/
-backend/config/application-local.properties
+frontend/target/
+backend/config/application-local.*
 backend/.mvn/wrapper/maven-wrapper.jar
 *.log
 .env
@@ -11,3 +12,13 @@ backend/.mvn/wrapper/maven-wrapper.jar
 
 # 用户头像与农户申请图片属于运行数据，不提交源码仓库。
 backend/data/
+
+# 仅提交建表和增量脚本，不将本地整库导出、私钥和还原包纳入 Git。
+he_feng_ji.sql
+he_feng_ji*.sql.gz
+*.bundle
+*.p12
+*.pfx
+*.key
+*.pem
+禾风集_完整备份_*/

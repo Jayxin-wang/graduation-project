@@ -1,0 +1,32 @@
+<view class="page orders-page">
+  <view class="page-heading">
+    <text class="page-title">我的订单</text>
+    <text class="page-subtitle">与网页版同步 · 下拉刷新订单</text>
+  </view>
+  <view wx:if="{{!role}}" class="empty-state card">登录后查看你的订单
+    <button class="secondary-button" bindtap="goUser">去登录</button>
+  </view>
+  <block wx:else>
+    <scroll-view class="status-tabs" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{tabAnchor}}">
+      <text wx:for="{{tabs}}" wx:key="*this" id="tab-{{index}}" class="status-tab {{activeTab === item ? 'active' : ''}}" data-tab="{{item}}" bindtap="selectTab">{{item}}</text>
+    </scroll-view>
+    <view wx:if="{{!orders.length && !loading && !error}}" class="empty-state">
+      <image class="orders-empty-icon" src="/assets/icons/orders.svg" mode="aspectFit"/><text>这里还没有订单</text>
+      <button class="secondary-button" bindtap="goHome">去挑选好物</button>
+    </view>
+    <view wx:for="{{orders}}" wx:key="id" class="order-card card" data-no="{{item.id}}" bindtap="openOrder">
+      <view class="order-top"><text class="order-no">#{{item.id}} · {{item.createdAt}}</text><text class="order-status">{{item.statusLabel}}</text></view>
+      <view wx:for="{{item.lines}}" wx:for-item="line" wx:key="id" class="goods-row">
+        <image class="goods-thumb" src="{{line.image}}" mode="aspectFill"/>
+        <view class="goods-copy"><text class="goods-name">{{line.productName}}</text><text class="goods-spec">{{line.merchant}} · {{line.statusLabel}}</text></view>
+        <text class="goods-quantity">×{{line.quantity}}</text>
+      </view>
+      <view class="order-bottom"><text class="total-price">合计 ¥{{item.total}}</text>
+        <text class="order-status">{{item.hint}}　›</text>
+      </view>
+    </view>
+    <view wx:if="{{loading}}" class="list-footer">正在加载订单…</view>
+    <view wx:elif="{{error}}" class="list-footer" bindtap="refresh">{{error}} · 点此重试</view>
+    <view wx:elif="{{hasMore}}" class="list-footer" bindtap="loadMore">加载更多订单</view>
+  </block>
+</view>

@@ -46,21 +46,39 @@ public class ShopOrderService {
         }
         Map<String, Integer> actual = selected.stream().collect(Collectors.toMap(CartItem::productId, CartItem::quantity));
         if (!requested.equals(actual)) throw conflict("购物袋已发生变化，请重新打开结算页面");
-        // 固定商品编号顺序取得行锁，多个买家抢购时不超卖，也降低相互等待锁的风险。
+        OrderDtos.OrderView result = persistOrder(buyer, request);
+        cart.deleteAll(selected);
+        return result;
+    }
+
+    /** 详情页立即购买不读写购物袋，即使其中有同一商品也保留原数量、勾选状态。 */
+    @Transactional
+    public OrderDtos.OrderView buyNow(AuthDtos.UserView user, OrderDtos.CreateRequest request) {
+        Account buyer = lockBuyer(user, request.expectedUserId());
+        if (request.items().size() != 1) throw bad("立即购买只支持一种商品");
+        return persistOrder(buyer, request);
+    }
+
+    private OrderDtos.OrderView persistOrder(Account buyer, OrderDtos.CreateRequest request) {
+        // 两种结算入口共用商品锁、服务端定价、订单快照与预留库存。
+        List<OrderDtos.Selection> selected = request.items().stream()
+                .sorted(Comparator.comparing(OrderDtos.Selection::productId)).toList();
         Map<String, ShopProduct> locked = new LinkedHashMap<>();
-        for (CartItem value : selected) {
+        for (OrderDtos.Selection value : selected) {
             ShopProduct product = products.lockById(value.productId()).filter(p -> p.published() && "APPROVED".equals(p.approvalStatus()))
                     .orElseThrow(() -> bad("购物袋中存在已下架或待审核商品"));
             if (buyer.id().equals(product.ownerId())) throw conflict("农户不能购买自己的商品");
+            if (value.expectedPrice() != null && product.price().compareTo(value.expectedPrice()) != 0)
+                throw conflict("商品价格已变化，请返回重新确认：" + product.name());
             if (product.ownerId() != null && product.stock() < value.quantity()) throw conflict("商品库存不足：" + product.name());
             locked.put(product.id(), product);
         }
         ShopOrder order = new ShopOrder();
-        order.buyerId = user.id(); order.status = "UNPAID"; order.recipient = request.recipient().trim();
+        order.buyerId = buyer.id(); order.status = "UNPAID"; order.recipient = request.recipient().trim();
         order.phone = request.phone(); order.address = request.address().trim();
         order.createdAt = Instant.now(); order.updatedAt = order.createdAt; order.totalAmount = BigDecimal.ZERO;
         orders.saveAndFlush(order);
-        for (CartItem value : selected) {
+        for (OrderDtos.Selection value : selected) {
             ShopProduct product = locked.get(value.productId());
             FarmerOrderItem item = new FarmerOrderItem();
             item.orderId = order.id; item.productId = product.id(); item.farmerId = product.ownerId();
@@ -73,7 +91,6 @@ public class ShopOrderService {
             if (order.totalAmount.compareTo(new BigDecimal("9999999999.99")) > 0) throw bad("订单金额超出单笔演示上限，请减少商品数量");
             // 现有平台商品 stock=0 沿用演示供应；农户商品预留真实库存，取消时释放。
             if (product.ownerId() != null) product.decreaseStock(value.quantity());
-            cart.delete(value);
         }
         orders.save(order); items.flush();
         return view(order);

@@ -4,7 +4,7 @@ import { computed, watch } from 'vue';
 import AccountIcon from './AccountIcon.vue';
 import { currentUser } from '../stores/session.js';
 import { cart, cartEntries, cartCount, unselected, selectedCount, subtotal, allSelected, partiallySelected,
-  cartLoading, cartError, isOwnProduct, changeQuantity, removeFromCart, selectCartItem, selectAllCartItems } from '../stores/cart.js';
+  cartLoading, cartError, cartNotice, isOwnProduct, changeQuantity, removeFromCart, selectCartItem, selectAllCartItems } from '../stores/cart.js';
 import { openCheckout } from '../stores/checkout.js';
 
 const props = defineProps({ modelValue: Boolean });
@@ -25,6 +25,7 @@ function checkout() {
     <template #header="{ titleId }"><div class="shopping-bag-heading"><p class="section-kicker">YOUR HARVEST</p><h2 :id="titleId">我的购物袋 <span>({{ cartCount }})</span></h2></div></template>
     <p v-if="cartLoading" class="shopping-bag-status" role="status">正在加载购物袋…</p>
     <el-alert v-if="cartError" :title="cartError" type="error" :closable="false" show-icon />
+    <el-alert v-else-if="cartNotice" :title="cartNotice" type="warning" :closable="false" show-icon />
     <template v-if="cartEntries.length">
       <div class="shopping-bag-toolbar"><label><input type="checkbox" aria-label="全选购物袋商品" :disabled="unavailable" :checked="allSelected" :indeterminate.prop="partiallySelected" @change="selectAllCartItems($event.target.checked)" />全选</label><span>取消勾选的商品仍会保留</span></div>
       <div class="bag-items">

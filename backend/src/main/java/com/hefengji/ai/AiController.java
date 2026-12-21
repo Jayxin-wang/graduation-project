@@ -19,7 +19,8 @@ public class AiController {
         this.service = service;
     }
 
-    @PostMapping("/chat")
+    // 两端复用同一检索、模型和限流逻辑；小程序入口仅由 Bearer 过滤链恢复身份。
+    @PostMapping({"/chat", "/mini-chat"})
     public AiDtos.ChatResponse chat(@Valid @RequestBody AiDtos.ChatRequest request, HttpServletRequest http,
                                     @AuthenticationPrincipal AuthDtos.UserView user) {
         return service.chat(request, http.getRemoteAddr(), user);

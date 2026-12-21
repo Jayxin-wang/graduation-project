@@ -1,0 +1,18 @@
+<view class="page farmer-products-page safe-bottom">
+  <view class="products-head"><view><text class="page-title">农产品管理</text><text class="page-subtitle">商品与 Web 端共用同一账号数据 · 共 {{total}} 件</text></view><button class="add-button" bindtap="addProduct">＋ 新增商品</button></view>
+  <scroll-view class="status-tabs" scroll-x enhanced show-scrollbar="{{false}}"><text wx:for="{{tabs}}" wx:key="*this" class="status-tab {{active === item ? 'active' : ''}}" data-tab="{{item}}" bindtap="selectTab">{{item}}</text></scroll-view>
+  <view wx:if="{{error}}" class="page-error"><text>{{error}}</text><button bindtap="retry">重新加载</button></view>
+  <view wx:elif="{{loading && !products.length}}" class="page-loading">正在同步商品…</view>
+  <view wx:elif="{{!products.length}}" class="empty-state"><text class="empty-title">暂无{{active === '全部' ? '商品' : active + '商品'}}</text><text class="empty-copy">商品资料会同步到 Web 商城和农户管理端。</text><button wx:if="{{active === '全部'}}" class="empty-action" bindtap="addProduct">新增农产品</button></view>
+  <view wx:for="{{products}}" wx:key="id" class="product-card card">
+    <image class="product-cover" src="{{item.imageUrl}}" mode="aspectFill" lazy-load="true" data-id="{{item.id}}" binderror="onProductImageError" />
+    <view class="product-body">
+      <view class="product-title-row"><text class="product-name">{{item.name}}</text><text class="product-status {{item.published ? 'on-sale' : item.approvalStatus === 'REJECTED' ? 'rejected' : item.approvalStatus === 'PENDING' ? 'pending' : 'off-shelf'}}">{{item.statusText}}</text></view>
+      <text class="product-category">{{item.category}} · {{item.origin}}</text>
+      <view class="product-price-row"><text class="product-price">¥{{item.price}}</text><text class="product-unit">{{item.unit}}</text><text class="product-stock">库存 {{item.stock}}</text></view>
+      <text wx:if="{{item.reviewNote}}" class="review-note">审核意见：{{item.reviewNote}}</text>
+      <view class="product-actions"><view class="action-link" data-id="{{item.id}}" bindtap="editProduct" hover-class="action-link-hover">编辑</view><view wx:if="{{item.approvalStatus === 'APPROVED'}}" class="action-link" data-id="{{item.id}}" bindtap="toggleProduct" hover-class="action-link-hover">{{saving ? '处理中…' : item.published ? '下架' : '上架'}}</view><text wx:elif="{{item.approvalStatus === 'PENDING'}}" class="action-tip">等待平台审核</text><text wx:else class="action-tip">修改后将重新提交审核</text></view>
+    </view>
+  </view>
+  <button wx:if="{{hasMore}}" class="load-more" bindtap="loadMore" loading="{{loading}}">{{loading ? '加载中…' : '加载更多商品'}}</button>
+</view>

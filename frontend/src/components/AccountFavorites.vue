@@ -7,12 +7,18 @@ import { RouterLink } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import AccountIcon from './AccountIcon.vue';
 import { favoriteProducts, favoritesLoading, favoritesError, toggleFavorite } from '../stores/favorites.js';
-import { addCartItem, isOwnProduct } from '../stores/cart.js';
+import { addCartItem, flushCart, isOwnProduct } from '../stores/cart.js';
+import { currentUser } from '../stores/session.js';
 
 /** 共享操作成功后才提示，避免登录状态变化时显示错误的成功信息。 */
-function addToBag(id) {
+async function addToBag(id) {
   if (isOwnProduct(id)) { ElMessage.warning('农户不能购买自己的商品'); return; }
-  if (addCartItem(id)) ElMessage.success('已放入购物袋');
+  const ownerId = currentUser.value?.id;
+  if (!addCartItem(id)) return ElMessage.warning('购物袋正在同步，请稍后重试');
+  try {
+    await flushCart();
+    if (currentUser.value?.id === ownerId) ElMessage.success('已放入购物袋');
+  } catch (error) { if (currentUser.value?.id === ownerId) ElMessage.warning(error.message); }
 }
 </script>
 

@@ -1,0 +1,33 @@
+.order-detail-page { padding-top: 24rpx; }
+.status-card { padding: 34rpx 30rpx; border-radius: 20rpx; background: var(--green-dark); color: #fff; }
+.status-title { display: block; font-size: 36rpx; font-weight: 600; }
+.status-desc { display: block; margin-top: 12rpx; color: #c3d5c4; font-size: 23rpx; }
+.detail-section { margin-top: 22rpx; padding: 26rpx; }
+.section-heading { display: flex; justify-content: space-between; padding-bottom: 20rpx; border-bottom: 1rpx solid var(--line); color: var(--ink); font-size: 27rpx; font-weight: 600; }
+.copy-button { color: var(--green); font-size: 22rpx; font-weight: 400; }
+.info-row { display: flex; justify-content: space-between; padding-top: 18rpx; color: var(--muted); font-size: 23rpx; }
+.info-row text:last-child { max-width: 430rpx; color: var(--ink); text-align: right; }
+.info-value { line-height: 1.6; }
+.order-goods { display: flex; align-items: center; padding: 24rpx 0; }
+.goods-image { display: flex; align-items: center; justify-content: center; width: 126rpx; height: 126rpx; border-radius: 12rpx; background: #d4c0a2; color: rgba(255,255,255,.8); font-size: 58rpx; }
+.goods-copy { flex: 1; margin-left: 18rpx; }
+.goods-name, .goods-spec { display: block; }
+.goods-name { color: var(--ink); font-size: 26rpx; }
+.goods-spec { margin-top: 12rpx; color: var(--muted); font-size: 22rpx; }
+.goods-price { display: flex; flex-direction: column; align-items: flex-end; color: var(--orange); font-size: 24rpx; }
+.goods-price text:last-child { margin-top: 12rpx; color: var(--muted); font-size: 21rpx; }
+.amount-row { display: flex; justify-content: space-between; padding-top: 22rpx; border-top: 1rpx solid var(--line); color: var(--ink); font-size: 26rpx; }
+.amount-row text:last-child { color: var(--orange); font-weight: 600; }
+.detail-actions { display: flex; gap: 18rpx; margin-top: 34rpx; }
+.detail-actions button { flex: 1; }
+.line-item { padding-bottom: 24rpx; }
+.line-item + .line-item { border-top: 1rpx solid var(--line); }
+.line-actions, .rating-row { display: flex; align-items: center; justify-content: space-between; font-size: 24rpx; }
+.line-state { flex: 1; min-width: 0; color: var(--green); word-break: break-all; }
+.line-button { flex: none; margin: 0 0 0 20rpx; padding: 0 24rpx; border-radius: 32rpx; background: var(--green-soft); color: var(--green); font-size: 24rpx; line-height: 62rpx; }
+.review-panel { margin-top: 20rpx; padding: 20rpx; border-radius: 18rpx; background: var(--green-soft); }
+.rating-row > text:first-child { flex: 1; }
+.star { padding: 6rpx 12rpx; color: #bbc6b8; font-size: 40rpx; }
+.star.rated { color: #db902f; }
+.review-text { box-sizing: border-box; margin: 18rpx 0; padding: 16rpx; width: 100%; height: 160rpx; background: #fff; border-radius: 14rpx; font-size: 24rpx; }
+.back-link { padding: 32rpx 0; text-align: center; color: var(--green); font-size: 25rpx; }

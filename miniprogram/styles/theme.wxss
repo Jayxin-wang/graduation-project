@@ -1,0 +1,20 @@
+page {
+  --paper: #f7f7f1;
+  --card: #ffffff;
+  --green: #376b49;
+  --green-dark: #234d34;
+  --green-soft: #e8efe5;
+  --orange: #bc5833;
+  --gold: #d3aa5b;
+  --ink: #26372b;
+  --muted: #6d786b;
+  --line: #e6e9df;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+  box-sizing: border-box;
+}
+
+view, text, image, button, input, scroll-view, swiper, swiper-item { box-sizing: border-box; }
+button { border-radius: 0; }
+button::after { border: 0; }

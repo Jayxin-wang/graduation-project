@@ -1,0 +1,39 @@
+.login-page { padding-top: 66rpx; background: linear-gradient(180deg, #e8efe5, var(--paper) 490rpx); }
+.brand { display: flex; align-items: center; color: var(--green-dark); font-size: 32rpx; font-weight: 600; letter-spacing: 4rpx; }
+.brand-icon { width: 58rpx; height: 58rpx; margin-right: 12rpx; }
+.intro { margin: 54rpx 0 32rpx; }
+.page-title { font-size: 50rpx; }
+.login-card { padding: 18rpx 34rpx 42rpx; }
+.login-methods { display: flex; gap: 48rpx; height: 74rpx; border-bottom: 1rpx solid var(--line); }
+.login-method { position: relative; color: var(--muted); font-size: 27rpx; line-height: 66rpx; }
+.login-method.active { color: var(--green-dark); font-weight: 600; }
+.login-method.active::after { position: absolute; right: 0; bottom: 0; left: 0; height: 5rpx; border-radius: 3rpx; background: var(--green); content: ''; }
+.field { display: flex; align-items: center; min-height: 112rpx; border-bottom: 1rpx solid var(--line); font-size: 28rpx; }
+.field text { width: 118rpx; flex-shrink: 0; }
+.field input { flex: 1; min-width: 0; height: 88rpx; font-size: 28rpx; }
+.password-input-wrap, .code-input-wrap { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+.password-input-wrap input { padding-right: 86rpx; box-sizing: border-box; }
+.password-toggle { display: flex; align-items: center; justify-content: center; position: absolute; right: 0; width: 58rpx; height: 70rpx; }
+.eye-icon { position: relative; width: 34rpx; height: 22rpx; border: 3rpx solid #85948a; border-radius: 60% / 70%; box-sizing: border-box; }
+.eye-icon::before { position: absolute; top: 50%; left: 50%; width: 9rpx; height: 9rpx; transform: translate(-50%, -50%); border-radius: 50%; background: #85948a; content: ''; }
+.eye-icon::after { position: absolute; top: 50%; left: 50%; width: 45rpx; height: 3rpx; transform: translate(-50%, -50%) rotate(-35deg); border-radius: 2rpx; background: #85948a; content: ''; }
+.eye-icon.open { border-color: var(--green); }
+.eye-icon.open::before { background: var(--green); }
+.eye-icon.open::after { display: none; }
+.code-input-wrap input { padding-right: 160rpx; box-sizing: border-box; }
+.send-code { position: absolute; right: 0; padding: 18rpx 0 18rpx 12rpx; color: var(--green); font-size: 22rpx; white-space: nowrap; }
+.send-code.disabled { color: #a7b2aa; }
+.login-options { display: flex; align-items: center; min-height: 66rpx; color: var(--muted); font-size: 23rpx; }
+.remember-label { display: flex; align-items: center; }
+.login-options checkbox { transform: scale(.8); margin-left: -8rpx; }
+.forgot-link { margin-left: auto; color: var(--green); font-size: 23rpx; }
+.agreement, .agree-label { display: flex; align-items: center; }
+.agreement { flex-wrap: wrap; margin: 30rpx -8rpx; color: var(--muted); font-size: 23rpx; line-height: 56rpx; }
+.agreement checkbox { transform: scale(.8); }
+.agreement text { color: var(--green); font-weight: 500; }
+.error { margin-bottom: 24rpx; color: var(--orange); font-size: 24rpx; line-height: 1.6; }
+.login-card button { width: 100%; white-space: nowrap; padding: 0 20rpx; }
+.secondary-button { margin-top: 22rpx; }
+.hint { margin: 32rpx 10rpx 0; color: var(--muted); text-align: center; font-size: 23rpx; line-height: 1.7; }
+.account-entry { display: flex; justify-content: center; align-items: center; margin-top: 32rpx; color: var(--muted); font-size: 24rpx; }
+.entry-link { margin-left: 8rpx; color: var(--green); font-weight: 600; }

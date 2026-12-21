@@ -1,0 +1,39 @@
+<view class="page address-page safe-bottom">
+  <view class="page-heading">
+    <text class="page-title">{{editing ? (form.id ? '编辑地址' : '新增地址') : selecting ? '选择收货地址' : '收货地址'}}</text>
+    <text class="page-subtitle">收货地址与网页版共用，结算时优先使用默认地址。</text>
+  </view>
+  <view wx:if="{{editing}}" class="address-card address-edit-card card">
+    <input placeholder="收货人" maxlength="30" data-field="receiver" bindinput="input" value="{{form.receiver}}" />
+    <input placeholder="手机号码" type="number" maxlength="11" data-field="phone" bindinput="input" value="{{form.phone}}" />
+    <input placeholder="省 / 自治区" maxlength="40" data-field="province" bindinput="input" value="{{form.province}}" />
+    <input placeholder="城市" maxlength="40" data-field="city" bindinput="input" value="{{form.city}}" />
+    <input placeholder="区 / 县" maxlength="40" data-field="district" bindinput="input" value="{{form.district}}" />
+    <input placeholder="街道及门牌号" maxlength="160" data-field="detail" bindinput="input" value="{{form.detail}}" />
+    <label class="default-choice"><checkbox-group bindchange="onDefaultChange"><label><checkbox value="default" color="#376b49" checked="{{form.isDefault}}"/><text>设为默认地址</text></label></checkbox-group></label>
+    <view class="address-actions"><button class="secondary-button" bindtap="cancel" disabled="{{busy}}">取消</button><button class="primary-button" bindtap="save" disabled="{{busy}}" loading="{{busy}}">{{selecting ? '保存并使用' : '保存'}}</button></view>
+  </view>
+  <block wx:else>
+    <view wx:for="{{addresses}}" wx:key="id" class="address-card address-list-card card">
+
+      <view class="address-body">
+        <view class="address-top">
+          <text class="address-name">{{item.receiver}}</text><text class="address-phone">{{item.phone}}</text>
+          <text wx:if="{{item.isDefault}}" class="default-tag">默认</text>
+        </view>
+        <text class="address-detail">{{item.detail}}</text>
+        <view class="address-footer">
+          <view class="address-default-control" data-id="{{item.id}}" bindtap="select">
+            <view class="address-check {{(selecting && selectedId === item.id) || (!selecting && item.isDefault) ? 'checked' : ''}}">{{(selecting && selectedId === item.id) || (!selecting && item.isDefault) ? '✓' : ''}}</view>
+            <text>{{selecting ? '使用此地址' : '设为默认'}}</text>
+          </view>
+          <view class="address-actions">
+            <text data-id="{{item.id}}" bindtap="remove">删除</text>
+            <text data-id="{{item.id}}" bindtap="edit">编辑</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <button class="add-button" bindtap="edit">＋ 添加新地址</button>
+  </block>
+</view>

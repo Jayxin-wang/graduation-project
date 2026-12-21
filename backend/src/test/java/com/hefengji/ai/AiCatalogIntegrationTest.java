@@ -3,6 +3,8 @@ package com.hefengji.ai;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hefengji.auth.ApiException;
 import com.hefengji.auth.AuthDtos;
+import com.hefengji.auth.AccountRepository;
+import com.hefengji.auth.SessionService;
 import com.hefengji.catalog.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class AiCatalogIntegrationTest {
     @Autowired AiCatalogService service;
+    @Autowired AccountRepository accounts;
+    @Autowired SessionService sessions;
     @Autowired ProductRepository products;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
@@ -105,6 +109,24 @@ class AiCatalogIntegrationTest {
         assertThatThrownBy(()->service.prepare(request,null)).isInstanceOf(ApiException.class);
         assertThat(service.prepare(request,view(80001L)).cards()).extracting(AiDtos.Recommendation::id).containsExactly(first.id());
         assertThat(service.prepare(request,view(80002L)).cards()).extracting(AiDtos.Recommendation::id).containsExactly(other.id());
+    }
+    @Test void miniChatUsesTheSameCatalogAndAuthenticatedFavorites() throws Exception {
+        var apple=product("苹果","水果","四川","20",true,"APPROVED");
+        product("梨","水果","安徽","18",true,"APPROVED");
+        String path="/api/ai/mini-chat";
+        mvc.perform(post(path).contentType("application/json").content("{\"message\":\"推荐四川水果\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.recommendations[0].id").value(apple.id()))
+                .andExpect(jsonPath("$.configured").value(false));
+        String body="{\"message\":\"推荐商品\",\"filters\":{\"favoritesOnly\":true}}";
+        mvc.perform(post(path).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+        user(80003,"13900008003");
+        jdbc.update("INSERT INTO user_favorites(user_id,product_id,created_at) VALUES(?,?,?)",80003,apple.id(),Instant.now());
+        String token=sessions.createMini(accounts.findById(80003L).orElseThrow());
+        mvc.perform(post(path).header("Authorization","Bearer "+token).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.matchCount").value(1))
+                .andExpect(jsonPath("$.recommendations[0].id").value(apple.id()));
+        mvc.perform(post(path).contentType("application/json").content("{\"message\":\"推荐\",\"filters\":{\"minRating\":6}}"))
+                .andExpect(status().isBadRequest());
     }
     @Test void endpointSupportsAnonymousSearchAndEnforcesCsrfAndValidation() throws Exception {
         var p=product("苹果","水果","四川","20",true,"APPROVED");

@@ -1,0 +1,22 @@
+<view class="page farmer-profile-page safe-bottom">
+  <view class="profile-head"><view><text class="page-title">农户资料</text><text class="page-subtitle">与 Web 端农户资料共用，修改后两端立即同步。</text></view><view class="sync-badge">{{loading ? '读取中' : error ? '同步失败' : dirty ? '待保存' : '已同步'}}</view></view>
+  <view wx:if="{{error}}" class="page-error"><text>{{error}}</text><button bindtap="retry">重新加载</button></view>
+  <view wx:elif="{{loading}}" class="page-loading">正在读取农户资料…</view>
+  <block wx:else>
+    <view class="profile-banner"><view class="farm-avatar">禾</view><view><text class="farm-name">{{form.baseName || form.applicantName || '认证农户'}}</text><text class="farm-verified">已认证农户 · 账号资料共享</text></view></view>
+    <view class="form-card card">
+      <view class="form-section-title">经营者信息</view>
+      <view class="form-row"><text class="form-label">申请人姓名</text><input value="{{form.applicantName}}" data-field="applicantName" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-row"><text class="form-label">联系电话</text><input type="number" maxlength="11" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-row"><text class="form-label">所在村镇</text><input value="{{form.villageTown}}" data-field="villageTown" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-section-title with-top">基地信息</view>
+      <view class="form-row"><text class="form-label">基地名称</text><input value="{{form.baseName}}" data-field="baseName" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-row"><text class="form-label">基地地址</text><input value="{{form.baseAddress}}" data-field="baseAddress" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-row"><text class="form-label">产品类型</text><input value="{{form.productTypes}}" data-field="productTypes" bindinput="onInput" disabled="{{saving}}" /></view>
+      <view class="form-row form-textarea"><text class="form-label">基地简介</text><textarea value="{{form.baseIntro}}" data-field="baseIntro" bindinput="onInput" disabled="{{saving}}" maxlength="500"></textarea></view>
+      <view class="form-row form-textarea"><text class="form-label">申请说明</text><textarea value="{{form.applicationNote}}" data-field="applicationNote" bindinput="onInput" disabled="{{saving}}" maxlength="500"></textarea></view>
+    </view>
+    <view class="image-card card"><view class="image-head"><view><text class="image-title">基地实拍图片</text><text class="image-caption">图片保存在后端账号资料中，不使用图片链接输入</text></view><text class="image-count">{{form.baseImages.length}} / 8</text></view><view class="image-grid"><view wx:for="{{form.baseImages}}" wx:key="*this" class="image-item"><image wx:if="{{imageUrls[index]}}" src="{{imageUrls[index]}}" mode="aspectFill" /><text wx:else class="material-unavailable">无法预览</text><text class="remove-image" data-index="{{index}}" bindtap="removeImage">×</text></view><view wx:if="{{form.baseImages.length < 8}}" class="add-image" bindtap="chooseImages"><text>＋</text><text>添加图片</text></view></view></view>
+    <button class="save-button" bindtap="saveProfile" loading="{{saving}}" disabled="{{saving}}">保存并同步资料</button>
+  </block>
+</view>

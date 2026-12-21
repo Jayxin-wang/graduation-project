@@ -1,0 +1,34 @@
+<view class="page security-page safe-bottom">
+  <view class="security-heading">
+    <view class="security-heading-icon"><image src="/assets/icons/security-shield.svg" /></view>
+    <view class="security-heading-copy"><text class="security-title">账号安全</text><text class="security-subtitle">每一份安心，都从妥善保管账号开始。</text></view>
+  </view>
+  <view class="security-list card">
+    <view wx:for="{{rows}}" wx:key="key" class="security-row {{item.danger ? 'security-row-danger' : ''}}" bindtap="openAction" data-action="{{item.key}}">
+      <view class="security-row-icon"><image src="/assets/icons/{{item.icon}}.svg" /></view>
+      <view class="security-row-copy">
+        <view class="security-row-title"><text>{{item.title}}</text><text wx:if="{{item.value}}" class="security-row-value">{{item.value}}</text></view>
+        <text class="security-row-hint">{{item.hint}}</text>
+      </view>
+      <view class="security-row-action">{{item.action}}<text class="security-row-arrow">↗</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{action}}" class="security-editor card">
+    <view class="editor-heading"><view><text class="editor-title">{{actionTitle}}</text><text class="editor-hint">{{actionHint}}</text></view><text class="editor-close" bindtap="closeAction">×</text></view>
+    <view class="editor-field"><text class="editor-label">当前登录密码</text><input value="{{form.currentPassword}}" data-field="currentPassword" bindinput="onInput" password maxlength="64" placeholder="请输入当前密码" disabled="{{busy || sending}}" /></view>
+    <view wx:if="{{action === 'phone'}}" class="editor-field"><text class="editor-label">新手机号</text><input value="{{form.newPhone}}" data-field="newPhone" bindinput="onInput" type="number" maxlength="11" placeholder="请输入新的登录手机号" disabled="{{busy || sending}}" /></view>
+    <view wx:if="{{action === 'password'}}">
+      <view class="editor-field"><text class="editor-label">新登录密码</text><input value="{{form.newPassword}}" data-field="newPassword" bindinput="onInput" password maxlength="64" placeholder="设置 8 至 64 位新密码" disabled="{{busy || sending}}" /></view>
+      <view class="editor-field"><text class="editor-label">确认新密码</text><input value="{{form.confirmPassword}}" data-field="confirmPassword" bindinput="onInput" password maxlength="64" placeholder="请再次输入新密码" disabled="{{busy || sending}}" /></view>
+    </view>
+    <view wx:if="{{action === 'email'}}" class="editor-field"><text class="editor-label">邮箱地址</text><input value="{{form.email}}" data-field="email" bindinput="onInput" type="text" maxlength="254" placeholder="例如：hello@example.com" disabled="{{busy || sending}}" /></view>
+    <text wx:if="{{action === 'delete'}}" class="delete-phone-note">验证码将发送至当前手机号 {{phoneLabel}}</text>
+    <view wx:if="{{action !== 'password'}}" class="editor-field code-field"><text class="editor-label">验证码</text><view class="code-controls"><input value="{{form.code}}" data-field="code" bindinput="onInput" type="number" maxlength="6" placeholder="请输入六位验证码" disabled="{{busy || sending}}" /><button class="send-code-button" bindtap="sendCode" loading="{{sending}}" disabled="{{sending || busy || cooldown}}">{{cooldown ? cooldown + ' 秒后重试' : '获取验证码'}}</button></view></view>
+    <view wx:if="{{developmentCode}}" class="development-code">本地演示验证码：<text>{{developmentCode}}</text><text class="code-message">{{codeMessage}}</text></view>
+    <view wx:elif="{{codeMessage}}" class="code-message code-message-only">{{codeMessage}}</view>
+    <checkbox-group wx:if="{{action === 'delete'}}" bindchange="onConfirmed" class="delete-confirm"><label><checkbox value="confirmed" checked="{{form.confirmed}}" color="#789064" disabled="{{busy || sending}}" />我已了解并同意注销后永久删除相关数据</label></checkbox-group>
+    <view wx:if="{{error}}" class="security-error">{{error}}</view>
+    <view class="editor-actions"><button class="cancel-button" bindtap="closeAction" disabled="{{busy || sending}}">取消</button><button class="submit-button {{action === 'delete' ? 'submit-danger' : ''}}" bindtap="submitAction" loading="{{busy}}" disabled="{{busy || sending}}">{{action === 'delete' ? '申请注销' : action === 'password' ? '确认修改' : '确认验证并修改'}}</button></view>
+  </view>
+</view>

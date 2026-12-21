@@ -15,5 +15,6 @@ product-provenance-profiles.json 同时由 Vue 和 Spring Boot 读取。此目�
 - baseLabel、photoLabel、summaryKey、summaryLabel：用于分类编辑与只读展示。
 
 前端导入 JSON 参与 Vite 构建；backend/pom.xml 把该文件打包到 classpath。
+微信小程序只打包项目目录内的文件。修改契约后在仓库根目录运行 `node scripts/sync-miniprogram-provenance.cjs` 更新只读展示配置，`npm --prefix miniprogram test` 会检查一致性。
 修改后要重启后端，重新构建或刷新前端。已有数据使用的 key/value 不宜直接重命名。
 新增分类或字段时，请同时增加行为测试；不要用字段默认值伪造农户未填写的生产事实。
